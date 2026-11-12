@@ -1,0 +1,546 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "2a9b30e8-67b7-49d7-ba14-8a171df6479f",
+  "title": "54. The Gardener's Home",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "guest-room",
+      "name": "Guest Room",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "1,0",
+        "1,1",
+        "1,2",
+        "2,0",
+        "2,1",
+        "2,2",
+        "3,0",
+        "3,1",
+        "3,2",
+        "4,0",
+        "4,1",
+        "4,2"
+      ]
+    },
+    {
+      "id": "dining-room",
+      "name": "Dining Room",
+      "cells": [
+        "0,3",
+        "0,4",
+        "0,5",
+        "1,3",
+        "1,4",
+        "1,5",
+        "2,3",
+        "2,4",
+        "2,5",
+        "3,3",
+        "3,4",
+        "4,3",
+        "4,4"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "cells": [
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,6",
+        "2,7",
+        "2,8"
+      ]
+    },
+    {
+      "id": "living-room",
+      "name": "Living Room",
+      "cells": [
+        "5,0",
+        "5,1",
+        "5,2",
+        "5,3",
+        "5,4",
+        "6,0",
+        "6,1",
+        "6,2",
+        "6,3",
+        "6,4",
+        "7,0",
+        "7,1",
+        "8,0",
+        "8,1"
+      ]
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "cells": [
+        "7,2",
+        "7,3",
+        "7,4",
+        "8,2",
+        "8,3",
+        "8,4"
+      ]
+    },
+    {
+      "id": "main-bedroom",
+      "name": "Main Bedroom",
+      "cells": [
+        "3,5",
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,5",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,5",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,5",
+        "6,6",
+        "6,7",
+        "6,8",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed"
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet"
+    },
+    {
+      "id": "desk",
+      "name": "Desk",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "desk"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "bed-1",
+      "kindId": "bed",
+      "cell": "0,0",
+      "bedDirection": "E"
+    },
+    {
+      "id": "table-2",
+      "kindId": "table",
+      "cell": "0,2"
+    },
+    {
+      "id": "plant-3",
+      "kindId": "plant",
+      "cell": "1,2"
+    },
+    {
+      "id": "tv-4",
+      "kindId": "tv",
+      "cell": "3,0"
+    },
+    {
+      "id": "table-5",
+      "kindId": "table",
+      "cell": "3,2"
+    },
+    {
+      "id": "chair-6",
+      "kindId": "chair",
+      "cell": "4,2"
+    },
+    {
+      "id": "plant-7",
+      "kindId": "plant",
+      "cell": "0,4"
+    },
+    {
+      "id": "chair-8",
+      "kindId": "chair",
+      "cell": "1,4"
+    },
+    {
+      "id": "table-9",
+      "kindId": "table",
+      "cell": "1,5"
+    },
+    {
+      "id": "table-10",
+      "kindId": "table",
+      "cell": "2,5"
+    },
+    {
+      "id": "chair-11",
+      "kindId": "chair",
+      "cell": "2,3"
+    },
+    {
+      "id": "table-12",
+      "kindId": "table",
+      "cell": "3,3"
+    },
+    {
+      "id": "table-13",
+      "kindId": "table",
+      "cell": "3,4"
+    },
+    {
+      "id": "plant-14",
+      "kindId": "plant",
+      "cell": "0,8"
+    },
+    {
+      "id": "table-15",
+      "kindId": "table",
+      "cell": "1,6"
+    },
+    {
+      "id": "table-16",
+      "kindId": "table",
+      "cell": "1,7"
+    },
+    {
+      "id": "table-17",
+      "kindId": "table",
+      "cell": "1,8"
+    },
+    {
+      "id": "plant-18",
+      "kindId": "plant",
+      "cell": "2,7"
+    },
+    {
+      "id": "plant-19",
+      "kindId": "plant",
+      "cell": "2,8"
+    },
+    {
+      "id": "plant-20",
+      "kindId": "plant",
+      "cell": "5,0"
+    },
+    {
+      "id": "table-21",
+      "kindId": "table",
+      "cell": "5,1"
+    },
+    {
+      "id": "table-22",
+      "kindId": "table",
+      "cell": "5,4"
+    },
+    {
+      "id": "plant-23",
+      "kindId": "plant",
+      "cell": "6,1"
+    },
+    {
+      "id": "plant-24",
+      "kindId": "plant",
+      "cell": "8,1"
+    },
+    {
+      "id": "plant-25",
+      "kindId": "plant",
+      "cell": "7,2"
+    },
+    {
+      "id": "chair-26",
+      "kindId": "chair",
+      "cell": "7,4"
+    },
+    {
+      "id": "plant-27",
+      "kindId": "plant",
+      "cell": "8,4"
+    },
+    {
+      "id": "bed-28",
+      "kindId": "bed",
+      "cell": "3,5",
+      "bedDirection": "E"
+    },
+    {
+      "id": "table-29",
+      "kindId": "table",
+      "cell": "3,7"
+    },
+    {
+      "id": "table-30",
+      "kindId": "table",
+      "cell": "4,8"
+    },
+    {
+      "id": "plant-31",
+      "kindId": "plant",
+      "cell": "4,5"
+    },
+    {
+      "id": "plant-32",
+      "kindId": "plant",
+      "cell": "5,7"
+    },
+    {
+      "id": "plant-33",
+      "kindId": "plant",
+      "cell": "6,6"
+    },
+    {
+      "id": "plant-34",
+      "kindId": "plant",
+      "cell": "6,7"
+    },
+    {
+      "id": "table-35",
+      "kindId": "table",
+      "cell": "7,7"
+    },
+    {
+      "id": "tv-36",
+      "kindId": "tv",
+      "cell": "8,8"
+    },
+    {
+      "id": "table-main-upper-right",
+      "kindId": "table",
+      "cell": "3,8"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "arthur",
+      "name": "Arthur",
+      "clue": "He was beside a plant.",
+      "portrait": "/people/gardeners-home/arthur.svg",
+      "isVictim": false
+    },
+    {
+      "id": "blake",
+      "name": "Blake",
+      "clue": "He was south of Giselle, in a different room.",
+      "portrait": "/people/gardeners-home/blake.svg",
+      "isVictim": false
+    },
+    {
+      "id": "christopher",
+      "name": "Christopher",
+      "clue": "He was alone in the Bathroom.",
+      "portrait": "/people/gardeners-home/christopher.svg",
+      "isVictim": false
+    },
+    {
+      "id": "darla",
+      "name": "Darla",
+      "clue": "She was in the sixth column, in the Main Bedroom.",
+      "portrait": "/people/gardeners-home/darla.svg",
+      "isVictim": false
+    },
+    {
+      "id": "ellie",
+      "name": "Ellie",
+      "clue": "She was in the Dining Room.",
+      "portrait": "/people/gardeners-home/ellie.svg",
+      "isVictim": false
+    },
+    {
+      "id": "franklin",
+      "name": "Franklin",
+      "clue": "He was either in a chair or on a bed.",
+      "portrait": "/people/gardeners-home/franklin.svg",
+      "isVictim": false
+    },
+    {
+      "id": "giselle",
+      "name": "Giselle",
+      "clue": "She was in a room with exactly two other suspects.",
+      "portrait": "/people/gardeners-home/giselle.svg",
+      "isVictim": false
+    },
+    {
+      "id": "henrietta",
+      "name": "Henrietta",
+      "clue": "She was in a corner.",
+      "portrait": "/people/gardeners-home/henrietta.svg",
+      "isVictim": false
+    },
+    {
+      "id": "vincent",
+      "name": "Vincent",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/gardeners-home/vincent.svg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "No women were beside any table.",
+    "There was no empty room."
+  ],
+  "rules": {
+    "emptyRooms": 0
+  }
+}

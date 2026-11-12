@@ -1,0 +1,548 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "3fefa8fa-0afa-49b7-afad-76d43ad4e181",
+  "title": "62. The Hospital",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "room-1",
+      "name": "Room 1",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "2,0",
+        "2,1",
+        "2,2",
+        "2,3",
+        "3,0",
+        "3,1",
+        "3,2",
+        "3,3",
+        "4,0",
+        "4,1",
+        "4,2",
+        "4,3"
+      ]
+    },
+    {
+      "id": "room-2",
+      "name": "Room 2",
+      "cells": [
+        "0,4",
+        "0,5",
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,4",
+        "1,5",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,4",
+        "2,5",
+        "2,6",
+        "2,7",
+        "2,8",
+        "3,7",
+        "3,8"
+      ]
+    },
+    {
+      "id": "room-3",
+      "name": "Room 3",
+      "cells": [
+        "4,7",
+        "4,8",
+        "5,7",
+        "5,8",
+        "6,7",
+        "6,8",
+        "7,7",
+        "7,8",
+        "8,7",
+        "8,8"
+      ]
+    },
+    {
+      "id": "restroom",
+      "name": "Restroom",
+      "cells": [
+        "5,0",
+        "5,1",
+        "6,0",
+        "6,1",
+        "7,0",
+        "7,1",
+        "7,2",
+        "8,0",
+        "8,1",
+        "8,2"
+      ]
+    },
+    {
+      "id": "reception",
+      "name": "Reception",
+      "cells": [
+        "3,4",
+        "3,5",
+        "3,6",
+        "4,4",
+        "4,5",
+        "4,6",
+        "5,2",
+        "5,3",
+        "5,4",
+        "5,5",
+        "5,6",
+        "6,2",
+        "6,3",
+        "6,4",
+        "6,5",
+        "6,6",
+        "7,3",
+        "7,4",
+        "7,5",
+        "7,6",
+        "8,3",
+        "8,4",
+        "8,5",
+        "8,6"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed"
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "canShareCell": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "chair",
+      "cell": "1,0"
+    },
+    {
+      "id": "object-02",
+      "kindId": "chair",
+      "cell": "1,6"
+    },
+    {
+      "id": "object-03",
+      "kindId": "chair",
+      "cell": "5,5"
+    },
+    {
+      "id": "object-04",
+      "kindId": "chair",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-05",
+      "kindId": "chair",
+      "cell": "8,0"
+    },
+    {
+      "id": "object-06",
+      "kindId": "bed",
+      "cell": "1,1",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-07",
+      "kindId": "bed",
+      "cell": "3,1",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-08",
+      "kindId": "bed",
+      "cell": "0,5",
+      "bedDirection": "S"
+    },
+    {
+      "id": "object-09",
+      "kindId": "bed",
+      "cell": "0,7",
+      "bedDirection": "S"
+    },
+    {
+      "id": "object-10",
+      "kindId": "bed",
+      "cell": "5,8",
+      "bedDirection": "S"
+    },
+    {
+      "id": "object-11",
+      "kindId": "table",
+      "cell": "0,0"
+    },
+    {
+      "id": "object-12",
+      "kindId": "table",
+      "cell": "0,1"
+    },
+    {
+      "id": "object-13",
+      "kindId": "table",
+      "cell": "0,4"
+    },
+    {
+      "id": "object-14",
+      "kindId": "table",
+      "cell": "0,6"
+    },
+    {
+      "id": "object-15",
+      "kindId": "carpet",
+      "cell": "1,3"
+    },
+    {
+      "id": "object-16",
+      "kindId": "carpet",
+      "cell": "2,3"
+    },
+    {
+      "id": "object-17",
+      "kindId": "carpet",
+      "cell": "2,7"
+    },
+    {
+      "id": "object-18",
+      "kindId": "carpet",
+      "cell": "3,3"
+    },
+    {
+      "id": "object-19",
+      "kindId": "carpet",
+      "cell": "3,4"
+    },
+    {
+      "id": "object-20",
+      "kindId": "carpet",
+      "cell": "3,5"
+    },
+    {
+      "id": "object-21",
+      "kindId": "carpet",
+      "cell": "3,6"
+    },
+    {
+      "id": "object-22",
+      "kindId": "carpet",
+      "cell": "3,7"
+    },
+    {
+      "id": "object-23",
+      "kindId": "carpet",
+      "cell": "3,8"
+    },
+    {
+      "id": "object-24",
+      "kindId": "table",
+      "cell": "4,1"
+    },
+    {
+      "id": "object-25",
+      "kindId": "table",
+      "cell": "5,1"
+    },
+    {
+      "id": "object-26",
+      "kindId": "table",
+      "cell": "5,6"
+    },
+    {
+      "id": "object-27",
+      "kindId": "carpet",
+      "cell": "6,3"
+    },
+    {
+      "id": "object-28",
+      "kindId": "table",
+      "cell": "6,4"
+    },
+    {
+      "id": "object-29",
+      "kindId": "table",
+      "cell": "6,5"
+    },
+    {
+      "id": "object-30",
+      "kindId": "table",
+      "cell": "6,6"
+    },
+    {
+      "id": "object-31",
+      "kindId": "table",
+      "cell": "7,0"
+    },
+    {
+      "id": "object-32",
+      "kindId": "carpet",
+      "cell": "7,3"
+    },
+    {
+      "id": "object-33",
+      "kindId": "carpet",
+      "cell": "7,4"
+    },
+    {
+      "id": "object-34",
+      "kindId": "carpet",
+      "cell": "7,5"
+    },
+    {
+      "id": "object-35",
+      "kindId": "table",
+      "cell": "7,8"
+    },
+    {
+      "id": "object-36",
+      "kindId": "tv",
+      "cell": "0,2"
+    },
+    {
+      "id": "object-37",
+      "kindId": "tv",
+      "cell": "2,8"
+    },
+    {
+      "id": "object-38",
+      "kindId": "tv",
+      "cell": "4,7"
+    },
+    {
+      "id": "object-39",
+      "kindId": "plant",
+      "cell": "0,8"
+    },
+    {
+      "id": "object-40",
+      "kindId": "plant",
+      "cell": "4,0"
+    },
+    {
+      "id": "object-41",
+      "kindId": "plant",
+      "cell": "5,4"
+    },
+    {
+      "id": "object-42",
+      "kindId": "plant",
+      "cell": "8,7"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "ace",
+      "name": "Ace",
+      "clue": "He was beside a TV.",
+      "portrait": "/people/62-the-hospital/ace.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "brianna",
+      "name": "Brianna",
+      "clue": "She was sitting in a chair.",
+      "portrait": "/people/62-the-hospital/brianna.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "clarence",
+      "name": "Clarence",
+      "clue": "He was south of Brianna.",
+      "portrait": "/people/62-the-hospital/clarence.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "david",
+      "name": "David",
+      "clue": "He was alone in the Restroom.",
+      "portrait": "/people/62-the-hospital/david.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "ezra",
+      "name": "Ezra",
+      "clue": "He was in Room 1.",
+      "portrait": "/people/62-the-hospital/ezra.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "faith",
+      "name": "Faith",
+      "clue": "She was in the second column.",
+      "portrait": "/people/62-the-hospital/faith.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "gloria",
+      "name": "Gloria",
+      "clue": "She was on a carpet.",
+      "portrait": "/people/62-the-hospital/gloria.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "helen",
+      "name": "Helen",
+      "clue": "She was in Room 1, 2, or 3. She was not on a bed.",
+      "portrait": "/people/62-the-hospital/helen.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vishi",
+      "name": "Vishi",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/62-the-hospital/vishi.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "All the beds but one were occupied."
+  ],
+  "rules": {}
+}

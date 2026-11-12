@@ -1,0 +1,597 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "5b24cf8e-c84c-49f9-bc38-24366b8d5bfb",
+  "title": "68. The Sudoku Murder",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "1,0",
+        "1,1",
+        "1,2",
+        "2,0",
+        "2,1",
+        "2,2"
+      ]
+    },
+    {
+      "id": "guest-bedroom",
+      "name": "Guest Bedroom",
+      "cells": [
+        "0,3",
+        "0,4",
+        "0,5",
+        "1,3",
+        "1,4",
+        "1,5",
+        "2,3",
+        "2,4",
+        "2,5"
+      ]
+    },
+    {
+      "id": "dining-room",
+      "name": "Dining Room",
+      "cells": [
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,6",
+        "2,7",
+        "2,8"
+      ]
+    },
+    {
+      "id": "entrance",
+      "name": "Entrance",
+      "cells": [
+        "3,0",
+        "3,1",
+        "3,2",
+        "4,0",
+        "4,1",
+        "4,2",
+        "5,0",
+        "5,1",
+        "5,2"
+      ]
+    },
+    {
+      "id": "study",
+      "name": "Study",
+      "cells": [
+        "3,3",
+        "3,4",
+        "3,5",
+        "4,3",
+        "4,4",
+        "4,5",
+        "5,3",
+        "5,4",
+        "5,5"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "cells": [
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,6",
+        "5,7",
+        "5,8"
+      ]
+    },
+    {
+      "id": "main-bedroom",
+      "name": "Main Bedroom",
+      "cells": [
+        "6,0",
+        "6,1",
+        "6,2",
+        "7,0",
+        "7,1",
+        "7,2",
+        "8,0",
+        "8,1",
+        "8,2"
+      ]
+    },
+    {
+      "id": "living-room",
+      "name": "Living Room",
+      "cells": [
+        "6,3",
+        "6,4",
+        "6,5",
+        "7,3",
+        "7,4",
+        "7,5",
+        "8,3",
+        "8,4",
+        "8,5"
+      ]
+    },
+    {
+      "id": "basement",
+      "name": "Basement",
+      "cells": [
+        "6,6",
+        "6,7",
+        "6,8",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed"
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "canShareCell": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "table",
+      "cell": "0,1"
+    },
+    {
+      "id": "object-02",
+      "kindId": "table",
+      "cell": "1,1"
+    },
+    {
+      "id": "object-03",
+      "kindId": "carpet",
+      "cell": "0,2"
+    },
+    {
+      "id": "object-04",
+      "kindId": "carpet",
+      "cell": "1,2"
+    },
+    {
+      "id": "object-05",
+      "kindId": "chair",
+      "cell": "1,0"
+    },
+    {
+      "id": "object-06",
+      "kindId": "bed",
+      "cell": "0,3",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-07",
+      "kindId": "tv",
+      "cell": "0,5"
+    },
+    {
+      "id": "object-08",
+      "kindId": "table",
+      "cell": "1,4"
+    },
+    {
+      "id": "object-09",
+      "kindId": "chair",
+      "cell": "1,5"
+    },
+    {
+      "id": "object-10",
+      "kindId": "chair",
+      "cell": "0,6"
+    },
+    {
+      "id": "object-11",
+      "kindId": "chair",
+      "cell": "0,8"
+    },
+    {
+      "id": "object-12",
+      "kindId": "chair",
+      "cell": "1,6"
+    },
+    {
+      "id": "object-13",
+      "kindId": "table",
+      "cell": "0,7"
+    },
+    {
+      "id": "object-14",
+      "kindId": "table",
+      "cell": "1,7"
+    },
+    {
+      "id": "object-15",
+      "kindId": "carpet",
+      "cell": "3,1"
+    },
+    {
+      "id": "object-16",
+      "kindId": "carpet",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-17",
+      "kindId": "carpet",
+      "cell": "4,0"
+    },
+    {
+      "id": "object-18",
+      "kindId": "carpet",
+      "cell": "4,2"
+    },
+    {
+      "id": "object-19",
+      "kindId": "carpet",
+      "cell": "5,1"
+    },
+    {
+      "id": "object-20",
+      "kindId": "carpet",
+      "cell": "5,2"
+    },
+    {
+      "id": "object-21",
+      "kindId": "plant",
+      "cell": "4,1"
+    },
+    {
+      "id": "object-22",
+      "kindId": "plant",
+      "cell": "3,3"
+    },
+    {
+      "id": "object-23",
+      "kindId": "chair",
+      "cell": "3,5"
+    },
+    {
+      "id": "object-24",
+      "kindId": "plant",
+      "cell": "4,5"
+    },
+    {
+      "id": "object-25",
+      "kindId": "carpet",
+      "cell": "3,8"
+    },
+    {
+      "id": "object-26",
+      "kindId": "table",
+      "cell": "4,6"
+    },
+    {
+      "id": "object-27",
+      "kindId": "carpet",
+      "cell": "5,8"
+    },
+    {
+      "id": "object-28",
+      "kindId": "plant",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-29",
+      "kindId": "chair",
+      "cell": "7,0"
+    },
+    {
+      "id": "object-30",
+      "kindId": "bed",
+      "cell": "7,1",
+      "bedDirection": "S"
+    },
+    {
+      "id": "object-31",
+      "kindId": "bed",
+      "cell": "7,2",
+      "bedDirection": "S"
+    },
+    {
+      "id": "object-32",
+      "kindId": "tv",
+      "cell": "6,4"
+    },
+    {
+      "id": "object-33",
+      "kindId": "table",
+      "cell": "6,5"
+    },
+    {
+      "id": "object-34",
+      "kindId": "table",
+      "cell": "7,5"
+    },
+    {
+      "id": "object-35",
+      "kindId": "plant",
+      "cell": "8,3"
+    },
+    {
+      "id": "object-36",
+      "kindId": "chair",
+      "cell": "8,5"
+    },
+    {
+      "id": "object-37",
+      "kindId": "carpet",
+      "cell": "6,6"
+    },
+    {
+      "id": "object-38",
+      "kindId": "carpet",
+      "cell": "7,6"
+    },
+    {
+      "id": "object-39",
+      "kindId": "chair",
+      "cell": "6,8"
+    },
+    {
+      "id": "object-40",
+      "kindId": "plant",
+      "cell": "8,8"
+    },
+    {
+      "id": "object-41",
+      "kindId": "window",
+      "cell": "1,0",
+      "side": "W"
+    },
+    {
+      "id": "object-42",
+      "kindId": "window",
+      "cell": "3,0",
+      "side": "W"
+    },
+    {
+      "id": "object-43",
+      "kindId": "window",
+      "cell": "1,8",
+      "side": "E"
+    },
+    {
+      "id": "object-44",
+      "kindId": "window",
+      "cell": "2,8",
+      "side": "E"
+    },
+    {
+      "id": "object-45",
+      "kindId": "window",
+      "cell": "4,8",
+      "side": "E"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "adonis",
+      "name": "Adonis",
+      "clue": "He was in a room with a man and a woman.",
+      "portrait": "/people/68-the-sudoku-murder/adonis.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "brandon",
+      "name": "Brandon",
+      "clue": "He was alone either in the Main or Guest Bedroom.",
+      "portrait": "/people/68-the-sudoku-murder/brandon.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "cora",
+      "name": "Cora",
+      "clue": "She was two columns west of the only person on a bed.",
+      "portrait": "/people/68-the-sudoku-murder/cora.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "daisy",
+      "name": "Daisy",
+      "clue": "She was on a carpet.",
+      "portrait": "/people/68-the-sudoku-murder/daisy.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "emiko",
+      "name": "Emiko",
+      "clue": "She was in either the top or bottom row.",
+      "portrait": "/people/68-the-sudoku-murder/emiko.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "franklin",
+      "name": "Franklin",
+      "clue": "He was beside a window, as was a woman.",
+      "portrait": "/people/68-the-sudoku-murder/franklin.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "genji",
+      "name": "Genji",
+      "clue": "There was a TV in his column, but it was in a different room.",
+      "portrait": "/people/68-the-sudoku-murder/genji.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "hope",
+      "name": "Hope",
+      "clue": "She was in the center square of her room.",
+      "portrait": "/people/68-the-sudoku-murder/hope.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vikuta",
+      "name": "Vikuta",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/68-the-sudoku-murder/vikuta.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [],
+  "rules": {}
+}

@@ -1,0 +1,524 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "bcff37e5-197f-4590-9151-d88c1d371ea9",
+  "title": "69. Bank Vault",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "staff-room",
+      "name": "Staff Room",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "2,0",
+        "2,1",
+        "3,0",
+        "3,1",
+        "4,0",
+        "4,1"
+      ]
+    },
+    {
+      "id": "office",
+      "name": "Office",
+      "cells": [
+        "0,4",
+        "0,5",
+        "0,6",
+        "1,4",
+        "1,5",
+        "1,6",
+        "2,4",
+        "2,5",
+        "2,6",
+        "3,4",
+        "3,5",
+        "3,6"
+      ]
+    },
+    {
+      "id": "restroom",
+      "name": "Restroom",
+      "cells": [
+        "2,2",
+        "2,3",
+        "3,2",
+        "3,3",
+        "4,2",
+        "4,3",
+        "5,2",
+        "5,3",
+        "6,2",
+        "6,3"
+      ]
+    },
+    {
+      "id": "vault",
+      "name": "Vault",
+      "cells": [
+        "4,4",
+        "4,5",
+        "4,6",
+        "5,4",
+        "5,5",
+        "5,6",
+        "6,4",
+        "6,5",
+        "6,6"
+      ]
+    },
+    {
+      "id": "entrance",
+      "name": "Entrance",
+      "cells": [
+        "5,0",
+        "5,1",
+        "6,0",
+        "6,1",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3"
+      ]
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "cells": [
+        "0,7",
+        "0,8",
+        "1,7",
+        "1,8",
+        "2,7",
+        "2,8",
+        "3,7",
+        "3,8",
+        "4,7",
+        "4,8",
+        "5,7",
+        "5,8",
+        "6,7",
+        "6,8",
+        "7,4",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,4",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "canShareCell": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "chair",
+      "cell": "0,7"
+    },
+    {
+      "id": "object-02",
+      "kindId": "chair",
+      "cell": "1,0"
+    },
+    {
+      "id": "object-03",
+      "kindId": "chair",
+      "cell": "2,2"
+    },
+    {
+      "id": "object-04",
+      "kindId": "chair",
+      "cell": "2,3"
+    },
+    {
+      "id": "object-05",
+      "kindId": "chair",
+      "cell": "2,8"
+    },
+    {
+      "id": "object-06",
+      "kindId": "chair",
+      "cell": "3,0"
+    },
+    {
+      "id": "object-07",
+      "kindId": "chair",
+      "cell": "3,5"
+    },
+    {
+      "id": "object-08",
+      "kindId": "chair",
+      "cell": "6,2"
+    },
+    {
+      "id": "object-09",
+      "kindId": "chair",
+      "cell": "6,3"
+    },
+    {
+      "id": "object-10",
+      "kindId": "chair",
+      "cell": "7,7"
+    },
+    {
+      "id": "object-11",
+      "kindId": "carpet",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-12",
+      "kindId": "carpet",
+      "cell": "4,2"
+    },
+    {
+      "id": "object-13",
+      "kindId": "carpet",
+      "cell": "4,7"
+    },
+    {
+      "id": "object-14",
+      "kindId": "carpet",
+      "cell": "5,0"
+    },
+    {
+      "id": "object-15",
+      "kindId": "carpet",
+      "cell": "5,2"
+    },
+    {
+      "id": "object-16",
+      "kindId": "carpet",
+      "cell": "5,4"
+    },
+    {
+      "id": "object-17",
+      "kindId": "carpet",
+      "cell": "5,7"
+    },
+    {
+      "id": "object-18",
+      "kindId": "carpet",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-19",
+      "kindId": "carpet",
+      "cell": "6,7"
+    },
+    {
+      "id": "object-20",
+      "kindId": "carpet",
+      "cell": "7,0"
+    },
+    {
+      "id": "object-21",
+      "kindId": "table",
+      "cell": "1,5"
+    },
+    {
+      "id": "object-22",
+      "kindId": "table",
+      "cell": "2,5"
+    },
+    {
+      "id": "object-23",
+      "kindId": "table",
+      "cell": "4,3"
+    },
+    {
+      "id": "object-24",
+      "kindId": "table",
+      "cell": "5,3"
+    },
+    {
+      "id": "object-25",
+      "kindId": "table",
+      "cell": "8,7"
+    },
+    {
+      "id": "object-26",
+      "kindId": "table",
+      "cell": "8,8"
+    },
+    {
+      "id": "object-27",
+      "kindId": "tv",
+      "cell": "3,1"
+    },
+    {
+      "id": "object-28",
+      "kindId": "tv",
+      "cell": "8,2"
+    },
+    {
+      "id": "object-29",
+      "kindId": "plant",
+      "cell": "3,6"
+    },
+    {
+      "id": "object-30",
+      "kindId": "plant",
+      "cell": "5,8"
+    },
+    {
+      "id": "object-31",
+      "kindId": "plant",
+      "cell": "6,1"
+    },
+    {
+      "id": "object-32",
+      "kindId": "plant",
+      "cell": "8,3"
+    },
+    {
+      "id": "object-33",
+      "kindId": "window",
+      "cell": "0,4",
+      "side": "N"
+    },
+    {
+      "id": "object-34",
+      "kindId": "window",
+      "cell": "0,6",
+      "side": "N"
+    },
+    {
+      "id": "object-35",
+      "kindId": "window",
+      "cell": "8,4",
+      "side": "S"
+    },
+    {
+      "id": "object-36",
+      "kindId": "window",
+      "cell": "8,6",
+      "side": "S"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "aaron",
+      "name": "Aaron",
+      "clue": "He was the only person sitting in a chair.",
+      "portrait": "/people/69-bank-vault/aaron.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "bastian",
+      "name": "Bastian",
+      "clue": "He was in the Restroom.",
+      "portrait": "/people/69-bank-vault/bastian.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "celia",
+      "name": "Celia",
+      "clue": "She was alone in a room with a woman who was on a carpet.",
+      "portrait": "/people/69-bank-vault/celia.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "deena",
+      "name": "Deena",
+      "clue": "She was in the Vault or in the Hallway.",
+      "portrait": "/people/69-bank-vault/deena.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "elizabeth",
+      "name": "Elizabeth",
+      "clue": "Another suspect was beside a TV in her room.",
+      "portrait": "/people/69-bank-vault/elizabeth.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "ferdinand",
+      "name": "Ferdinand",
+      "clue": "He was alone. He was east of Aaron.",
+      "portrait": "/people/69-bank-vault/ferdinand.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "gavin",
+      "name": "Gavin",
+      "clue": "He was beside a table.",
+      "portrait": "/people/69-bank-vault/gavin.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "hartley",
+      "name": "Hartley",
+      "clue": "He was the only person in front of a window.",
+      "portrait": "/people/69-bank-vault/hartley.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vittorio",
+      "name": "Vittorio",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/69-bank-vault/vittorio.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "There was no empty room."
+  ],
+  "rules": {
+    "emptyRooms": 0
+  }
+}

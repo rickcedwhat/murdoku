@@ -1,0 +1,628 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "3a297130-a83e-4479-8c0f-9b10f24122a2",
+  "title": "67. All-Day Conference",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "break-room",
+      "name": "Break Room",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "1,0",
+        "1,1",
+        "1,2",
+        "2,0",
+        "2,1",
+        "2,2",
+        "3,0",
+        "3,1",
+        "3,2"
+      ]
+    },
+    {
+      "id": "managers-office",
+      "name": "Manager's Office",
+      "cells": [
+        "0,3",
+        "0,4",
+        "0,5",
+        "1,3",
+        "1,4",
+        "1,5",
+        "2,3",
+        "2,4",
+        "2,5",
+        "3,3",
+        "3,4",
+        "3,5"
+      ]
+    },
+    {
+      "id": "restroom",
+      "name": "Restroom",
+      "cells": [
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,6",
+        "2,7",
+        "2,8"
+      ]
+    },
+    {
+      "id": "open-office",
+      "name": "Open Office",
+      "cells": [
+        "4,0",
+        "4,1",
+        "4,2",
+        "4,3",
+        "4,4",
+        "5,0",
+        "5,1",
+        "5,2",
+        "5,3",
+        "5,4",
+        "6,0",
+        "6,1",
+        "6,2",
+        "6,3",
+        "6,4",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "7,4",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3",
+        "8,4"
+      ]
+    },
+    {
+      "id": "conference-room",
+      "name": "Conference Room",
+      "cells": [
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,5",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,5",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,5",
+        "6,6",
+        "6,7",
+        "6,8",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    },
+    {
+      "id": "bookcase",
+      "name": "Shelf",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "chair",
+      "cell": "0,0"
+    },
+    {
+      "id": "object-02",
+      "kindId": "chair",
+      "cell": "2,0"
+    },
+    {
+      "id": "object-03",
+      "kindId": "chair",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-04",
+      "kindId": "chair",
+      "cell": "1,4"
+    },
+    {
+      "id": "object-05",
+      "kindId": "chair",
+      "cell": "1,8"
+    },
+    {
+      "id": "object-06",
+      "kindId": "chair",
+      "cell": "3,7"
+    },
+    {
+      "id": "object-07",
+      "kindId": "chair",
+      "cell": "4,8"
+    },
+    {
+      "id": "object-08",
+      "kindId": "chair",
+      "cell": "5,6"
+    },
+    {
+      "id": "object-09",
+      "kindId": "chair",
+      "cell": "6,5"
+    },
+    {
+      "id": "object-10",
+      "kindId": "chair",
+      "cell": "6,8"
+    },
+    {
+      "id": "object-11",
+      "kindId": "chair",
+      "cell": "8,7"
+    },
+    {
+      "id": "object-12",
+      "kindId": "chair",
+      "cell": "5,0"
+    },
+    {
+      "id": "object-13",
+      "kindId": "chair",
+      "cell": "5,4"
+    },
+    {
+      "id": "object-14",
+      "kindId": "chair",
+      "cell": "6,2"
+    },
+    {
+      "id": "object-15",
+      "kindId": "chair",
+      "cell": "8,0"
+    },
+    {
+      "id": "object-16",
+      "kindId": "chair",
+      "cell": "8,3"
+    },
+    {
+      "id": "object-17",
+      "kindId": "table",
+      "cell": "2,2"
+    },
+    {
+      "id": "object-18",
+      "kindId": "table",
+      "cell": "3,1"
+    },
+    {
+      "id": "object-19",
+      "kindId": "table",
+      "cell": "2,3"
+    },
+    {
+      "id": "object-20",
+      "kindId": "table",
+      "cell": "2,4"
+    },
+    {
+      "id": "object-21",
+      "kindId": "table",
+      "cell": "1,6"
+    },
+    {
+      "id": "object-22",
+      "kindId": "table",
+      "cell": "4,6"
+    },
+    {
+      "id": "object-23",
+      "kindId": "table",
+      "cell": "4,7"
+    },
+    {
+      "id": "object-24",
+      "kindId": "table",
+      "cell": "5,7"
+    },
+    {
+      "id": "object-25",
+      "kindId": "table",
+      "cell": "6,7"
+    },
+    {
+      "id": "object-26",
+      "kindId": "table",
+      "cell": "7,7"
+    },
+    {
+      "id": "object-27",
+      "kindId": "table",
+      "cell": "5,1"
+    },
+    {
+      "id": "object-28",
+      "kindId": "table",
+      "cell": "5,3"
+    },
+    {
+      "id": "object-29",
+      "kindId": "table",
+      "cell": "6,1"
+    },
+    {
+      "id": "object-30",
+      "kindId": "table",
+      "cell": "6,3"
+    },
+    {
+      "id": "object-31",
+      "kindId": "table",
+      "cell": "7,0"
+    },
+    {
+      "id": "object-32",
+      "kindId": "table",
+      "cell": "7,1"
+    },
+    {
+      "id": "object-33",
+      "kindId": "table",
+      "cell": "7,2"
+    },
+    {
+      "id": "object-34",
+      "kindId": "table",
+      "cell": "7,3"
+    },
+    {
+      "id": "object-35",
+      "kindId": "table",
+      "cell": "7,4"
+    },
+    {
+      "id": "object-36",
+      "kindId": "table",
+      "cell": "8,2"
+    },
+    {
+      "id": "object-37",
+      "kindId": "tv",
+      "cell": "1,2"
+    },
+    {
+      "id": "object-38",
+      "kindId": "tv",
+      "cell": "3,6"
+    },
+    {
+      "id": "object-39",
+      "kindId": "tv",
+      "cell": "8,6"
+    },
+    {
+      "id": "object-40",
+      "kindId": "tv",
+      "cell": "5,2"
+    },
+    {
+      "id": "object-41",
+      "kindId": "tv",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-42",
+      "kindId": "tv",
+      "cell": "6,4"
+    },
+    {
+      "id": "object-43",
+      "kindId": "tv",
+      "cell": "8,1"
+    },
+    {
+      "id": "object-44",
+      "kindId": "tv",
+      "cell": "8,4"
+    },
+    {
+      "id": "object-45",
+      "kindId": "plant",
+      "cell": "0,5"
+    },
+    {
+      "id": "object-46",
+      "kindId": "plant",
+      "cell": "4,3"
+    },
+    {
+      "id": "object-47",
+      "kindId": "plant",
+      "cell": "8,5"
+    },
+    {
+      "id": "object-48",
+      "kindId": "bookcase",
+      "cell": "2,1"
+    },
+    {
+      "id": "object-49",
+      "kindId": "bookcase",
+      "cell": "0,3"
+    },
+    {
+      "id": "object-50",
+      "kindId": "bookcase",
+      "cell": "3,3"
+    },
+    {
+      "id": "object-51",
+      "kindId": "bookcase",
+      "cell": "4,5"
+    },
+    {
+      "id": "object-52",
+      "kindId": "window",
+      "cell": "1,0",
+      "side": "W"
+    },
+    {
+      "id": "object-53",
+      "kindId": "window",
+      "cell": "0,4",
+      "side": "N"
+    },
+    {
+      "id": "object-54",
+      "kindId": "window",
+      "cell": "0,7",
+      "side": "N"
+    },
+    {
+      "id": "object-55",
+      "kindId": "window",
+      "cell": "4,8",
+      "side": "E"
+    },
+    {
+      "id": "object-56",
+      "kindId": "window",
+      "cell": "5,8",
+      "side": "E"
+    },
+    {
+      "id": "object-57",
+      "kindId": "window",
+      "cell": "6,8",
+      "side": "E"
+    },
+    {
+      "id": "object-58",
+      "kindId": "window",
+      "cell": "7,8",
+      "side": "E"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "andre",
+      "name": "Andre",
+      "clue": "He was sitting in a chair.",
+      "portrait": "/people/67-all-day-conference/andre.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "bethany",
+      "name": "Bethany",
+      "clue": "She was beside a TV.",
+      "portrait": "/people/67-all-day-conference/bethany.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "clyde",
+      "name": "Clyde",
+      "clue": "He was in front of a window. He was not sitting.",
+      "portrait": "/people/67-all-day-conference/clyde.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "delilah",
+      "name": "Delilah",
+      "clue": "She was not alone. Everyone in her room was sitting in a chair.",
+      "portrait": "/people/67-all-day-conference/delilah.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "eduardo",
+      "name": "Eduardo",
+      "clue": "He was not sitting. He was not in the Restroom.",
+      "portrait": "/people/67-all-day-conference/eduardo.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "felicia",
+      "name": "Felicia",
+      "clue": "She was alone in the Break Room.",
+      "portrait": "/people/67-all-day-conference/felicia.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "greg",
+      "name": "Greg",
+      "clue": "He was beside a plant. He was east of Delilah.",
+      "portrait": "/people/67-all-day-conference/greg.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "helena",
+      "name": "Helena",
+      "clue": "She was east of Felicia and west of Delilah.",
+      "portrait": "/people/67-all-day-conference/helena.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vincent",
+      "name": "Vincent",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/67-all-day-conference/vincent.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [],
+  "rules": {}
+}

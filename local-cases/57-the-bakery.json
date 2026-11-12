@@ -1,0 +1,562 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "6a5a3d5d-b901-4ab1-a64f-f9232ef98977",
+  "title": "57. The Bakery",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "storage",
+      "name": "Storage",
+      "cells": [
+        "0,0",
+        "0,1",
+        "1,0",
+        "1,1",
+        "2,0",
+        "2,1",
+        "2,2"
+      ]
+    },
+    {
+      "id": "staff-room",
+      "name": "Staff Room",
+      "cells": [
+        "0,2",
+        "0,3",
+        "0,4",
+        "0,5",
+        "1,2",
+        "1,3",
+        "1,4",
+        "1,5",
+        "2,3",
+        "2,4",
+        "2,5"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "cells": [
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,6",
+        "2,7",
+        "2,8",
+        "3,6",
+        "3,7",
+        "3,8"
+      ]
+    },
+    {
+      "id": "checkout",
+      "name": "Checkout",
+      "cells": [
+        "3,0",
+        "3,1",
+        "3,2",
+        "3,3",
+        "3,4",
+        "3,5",
+        "4,0",
+        "4,1",
+        "4,2",
+        "4,3",
+        "4,4",
+        "5,0",
+        "5,1",
+        "5,2",
+        "5,3",
+        "5,4",
+        "6,0",
+        "6,1",
+        "6,2"
+      ]
+    },
+    {
+      "id": "display-area",
+      "name": "Display Area",
+      "cells": [
+        "4,5",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,5",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,3",
+        "6,4",
+        "6,5",
+        "6,6",
+        "6,7",
+        "6,8",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "7,4",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3",
+        "8,4",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair",
+      "canShareCell": false
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed",
+      "canShareCell": false
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet",
+      "canShareCell": true
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table",
+      "canShareCell": false
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv",
+      "canShareCell": false
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant",
+      "canShareCell": false
+    },
+    {
+      "id": "bookcase",
+      "name": "Shelf",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase",
+      "canShareCell": false
+    },
+    {
+      "id": "register",
+      "name": "Cash register",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom",
+      "sprite": "/objects/bakery-register.svg"
+    },
+    {
+      "id": "crate",
+      "name": "Crate",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom",
+      "sprite": "/objects/bakery-crate.svg"
+    }
+  ],
+  "objects": [
+    {
+      "id": "76d31dfd-6966-4ab2-9d8a-58289b9cc64d",
+      "kindId": "crate",
+      "cell": "1,0"
+    },
+    {
+      "id": "34368126-466c-493c-a790-0beb746253d2",
+      "kindId": "crate",
+      "cell": "2,0"
+    },
+    {
+      "id": "85bf3df1-9bf2-4bbf-8090-ddce00551dcb",
+      "kindId": "bookcase",
+      "cell": "0,2"
+    },
+    {
+      "id": "43cca10f-955f-4f6b-a45b-85ac8350396b",
+      "kindId": "bookcase",
+      "cell": "2,8"
+    },
+    {
+      "id": "48a73b77-8dea-4757-b595-d968fd21748f",
+      "kindId": "bookcase",
+      "cell": "4,8"
+    },
+    {
+      "id": "db5cbda1-db0c-41ac-8de2-a69c8c9e92b0",
+      "kindId": "bookcase",
+      "cell": "6,8"
+    },
+    {
+      "id": "93f67ffc-614f-4fd0-97ec-9132941f747e",
+      "kindId": "bookcase",
+      "cell": "7,1"
+    },
+    {
+      "id": "c2d37559-1c3f-4ad0-a16e-1e30aa2255bc",
+      "kindId": "chair",
+      "cell": "0,3"
+    },
+    {
+      "id": "1b6ed077-fd5d-4911-8465-6969a8ddb76e",
+      "kindId": "chair",
+      "cell": "0,4"
+    },
+    {
+      "id": "f0fc6f48-d6a2-43aa-84c8-4cf3358286a9",
+      "kindId": "chair",
+      "cell": "1,5"
+    },
+    {
+      "id": "2ab52add-f32b-4165-bbed-b93851415911",
+      "kindId": "chair",
+      "cell": "5,5"
+    },
+    {
+      "id": "6cfd0307-cc61-403c-a479-fe5076baf962",
+      "kindId": "chair",
+      "cell": "7,0"
+    },
+    {
+      "id": "b55cd586-ca28-4bd5-a73e-d15a3057986c",
+      "kindId": "table",
+      "cell": "0,5"
+    },
+    {
+      "id": "a2bf3a18-fc36-4472-9394-3c36494911c5",
+      "kindId": "table",
+      "cell": "0,7"
+    },
+    {
+      "id": "733c0a55-a899-46b0-99b8-5b9c5b0614da",
+      "kindId": "table",
+      "cell": "0,8"
+    },
+    {
+      "id": "792f198e-ce4d-4f53-937d-001aa4950cce",
+      "kindId": "table",
+      "cell": "1,8"
+    },
+    {
+      "id": "59687838-99ed-4b71-bcf0-c672eb8072df",
+      "kindId": "table",
+      "cell": "2,7"
+    },
+    {
+      "id": "8f87ecbc-be6e-469b-8f48-76f7e031b6dd",
+      "kindId": "table",
+      "cell": "4,0"
+    },
+    {
+      "id": "28abfde8-b52b-444f-a52f-f40dfa8d5a1d",
+      "kindId": "table",
+      "cell": "4,1"
+    },
+    {
+      "id": "9a651b73-8702-485f-840e-6c7c90662978",
+      "kindId": "table",
+      "cell": "5,0"
+    },
+    {
+      "id": "c6adfe67-7e09-4292-81cf-8098872cbf5d",
+      "kindId": "table",
+      "cell": "4,5"
+    },
+    {
+      "id": "321ce496-cb2b-4147-9920-f422ca8da394",
+      "kindId": "table",
+      "cell": "4,7"
+    },
+    {
+      "id": "554b6f50-53c5-465e-b386-e824e8838a31",
+      "kindId": "table",
+      "cell": "6,7"
+    },
+    {
+      "id": "2f60cc1b-7093-446d-82b8-8a8a74ff3869",
+      "kindId": "table",
+      "cell": "7,6"
+    },
+    {
+      "id": "27f0aa64-9795-47fd-a087-1556a53a2666",
+      "kindId": "table",
+      "cell": "7,7"
+    },
+    {
+      "id": "58f6faec-dcee-466f-91dc-3c90b5225b48",
+      "kindId": "table",
+      "cell": "7,2"
+    },
+    {
+      "id": "896840fe-849b-4003-9ad7-c8e2d82eaff3",
+      "kindId": "table",
+      "cell": "7,3"
+    },
+    {
+      "id": "b451358b-21d9-430d-817e-4388c971e82a",
+      "kindId": "register",
+      "cell": "4,2"
+    },
+    {
+      "id": "5736a7b7-fc86-42ed-861b-619922d23c7d",
+      "kindId": "carpet",
+      "cell": "3,3"
+    },
+    {
+      "id": "287d50c7-3a82-4e19-93d0-7ba8181511d6",
+      "kindId": "carpet",
+      "cell": "3,4"
+    },
+    {
+      "id": "14323c3f-c591-4ca1-8a0c-7684aba2c6bb",
+      "kindId": "carpet",
+      "cell": "4,3"
+    },
+    {
+      "id": "d70bb133-c6d1-4d2a-8357-53b2b1184a0d",
+      "kindId": "carpet",
+      "cell": "4,4"
+    },
+    {
+      "id": "cda7b387-d923-413e-9732-4dc6b1ed49e0",
+      "kindId": "carpet",
+      "cell": "8,1"
+    },
+    {
+      "id": "5d84dc6f-f464-4c70-8042-b514631bc8ed",
+      "kindId": "carpet",
+      "cell": "8,2"
+    },
+    {
+      "id": "5fde7ccd-0d90-4f7a-85ec-b1ef83d8661f",
+      "kindId": "carpet",
+      "cell": "8,3"
+    },
+    {
+      "id": "2a3fa1ad-307f-4183-b75c-43ea1ce2f0be",
+      "kindId": "carpet",
+      "cell": "8,6"
+    },
+    {
+      "id": "44169594-3df4-4e52-b83b-5829d964d893",
+      "kindId": "carpet",
+      "cell": "8,7"
+    },
+    {
+      "id": "44e50c39-aec7-41f9-9987-40b905bbe0e0",
+      "kindId": "carpet",
+      "cell": "8,8"
+    },
+    {
+      "id": "cbc33f12-cf4a-4af9-9a82-b317ac1b68fd",
+      "kindId": "plant",
+      "cell": "8,0"
+    },
+    {
+      "id": "dfc6c886-5483-420e-bea9-c016c8414616",
+      "kindId": "plant",
+      "cell": "8,5"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "ava",
+      "name": "Ava",
+      "clue": "She was the only person on a carpet.",
+      "portrait": "/people/57-the-bakery/ava.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "brenda",
+      "name": "Brenda",
+      "clue": "There was a shelf in her room.",
+      "portrait": "/people/57-the-bakery/brenda.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "charlene",
+      "name": "Charlene",
+      "clue": "She was in a corner of the Kitchen.",
+      "portrait": "/people/57-the-bakery/charlene.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "dina",
+      "name": "Dina",
+      "clue": "She was beside a plant.",
+      "portrait": "/people/57-the-bakery/dina.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "emily",
+      "name": "Emily",
+      "clue": "She was beside a carpet.",
+      "portrait": "/people/57-the-bakery/emily.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "finlay",
+      "name": "Finlay",
+      "clue": "He was in the top row.",
+      "portrait": "/people/57-the-bakery/finlay.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "gene",
+      "name": "Gene",
+      "clue": "He was beside a shelf.",
+      "portrait": "/people/57-the-bakery/gene.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "hope",
+      "name": "Hope",
+      "clue": "She was in the Staff Room. She was west of Gene.",
+      "portrait": "/people/57-the-bakery/hope.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vera",
+      "name": "Vera",
+      "clue": "The Victim. She was alone with the murderer.",
+      "portrait": "/people/57-the-bakery/vera.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "Exactly one person was in a chair."
+  ],
+  "rules": {}
+}

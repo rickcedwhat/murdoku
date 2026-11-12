@@ -4,6 +4,8 @@ type Kind = Puzzle['objectKinds'][number];
 const images = new Set(['chair', 'desk', 'tv', 'plant']);
 
 export function ObjectMark({ kind, className = '', connections = [], bedPart, bedAxis = 'horizontal', bedReverse = false }: { kind: Kind; className?: string; connections?: WallSide[]; bedPart?: 'first' | 'second'; bedAxis?: 'horizontal' | 'vertical'; bedReverse?: boolean }) {
+  const sprite = kind.sprite ?? (kind.art === 'custom' ? ({ basket: '/objects/egypt-basket.png', papyrus: '/objects/egypt-papyrus.png', chest: '/objects/egypt-chest.png' } as Record<string, string>)[kind.id] : undefined);
+  if (sprite) return <img aria-hidden="true" draggable={false} className={`object-image ${className}`} src={sprite} alt="" />;
   if (images.has(kind.art)) return <img aria-hidden="true" draggable={false} className={`object-image ${className}`} src={`/objects/${kind.art}-map.svg?v=3`} alt="" />;
   if (kind.art === 'bed') return bedPart
     ? bedPart === 'first' && <span aria-hidden="true" className={`object-bed-full bed-${bedAxis} ${bedReverse ? 'bed-reverse' : ''} ${className}`} />

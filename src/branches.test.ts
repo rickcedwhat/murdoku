@@ -5,6 +5,23 @@ import { cell, newPuzzle, placeObject } from './puzzle';
 describe('hypothesis branches', () => {
   const mark = (at: string, suspectId: string) => (state: ReturnType<typeof activeHypothesis>['present']) => ({ ...state, notes: { ...state.notes, [at]: { type: 'candidates' as const, suspectIds: [suspectId] } } });
 
+  it('keeps outlaw judgments through undo, redo, checkpoints, branches, and save parsing', () => {
+    const puzzle = newPuzzle();
+    const personId = puzzle.suspects[0].id;
+    let workspace = newBranchWorkspace();
+    workspace = changeDeduction(workspace, (state) => ({ ...state, outlawMarks: { [personId]: 'outlaw' } }));
+    workspace = undoDeduction(workspace);
+    expect(activeHypothesis(workspace).present.outlawMarks?.[personId]).toBeUndefined();
+    workspace = redoDeduction(workspace);
+    expect(activeHypothesis(workspace).present.outlawMarks?.[personId]).toBe('outlaw');
+    workspace = saveCheckpoint(workspace, [], 'Outlaw theory');
+    const pointId = workspace.points?.at(-1)?.id;
+    workspace = createHypothesis(workspace, [], pointId);
+    expect(activeHypothesis(workspace).present.outlawMarks?.[personId]).toBe('outlaw');
+    workspace = changeDeduction(workspace, (state) => ({ ...state, outlawMarks: { [personId]: 'cleared' } }));
+    expect(parseBranchWorkspace(JSON.parse(JSON.stringify(workspace)), puzzle, { placements: [], notes: {} }).branches.map((branch) => branch.present.outlawMarks?.[personId])).toEqual(['outlaw', 'cleared']);
+  });
+
   it('records named checkpoints and confirmed people as points that can be branched from', () => {
     const puzzle = newPuzzle();
     const personId = puzzle.suspects[0].id;
@@ -33,6 +50,38 @@ describe('hypothesis branches', () => {
     workspace = createHypothesis(workspace, [], workspace.points?.[0].id);
     workspace = continueFromPoint(workspace, tip!.id);
     expect(workspace.activeId).toBe('main');
+  });
+
+  it('does not put a new confirmation under a cleared confirmation', () => {
+    const puzzle = newPuzzle();
+    const first = puzzle.suspects[0].id;
+    const second = puzzle.suspects[1].id;
+    let workspace = newBranchWorkspace();
+    workspace = changeDeduction(workspace, (state) => ({ ...state, placements: [{ suspectId: first, cell: cell(0, 0) }] }));
+    const clearedPointId = activeHypothesis(workspace).headPointId;
+    workspace = changeDeduction(workspace, (state) => ({ ...state, placements: [] }));
+    const cleared = workspace.points?.at(-1);
+    expect(cleared).toMatchObject({ kind: 'checkpoint', name: 'Placement cleared', parentId: clearedPointId });
+    workspace = changeDeduction(workspace, (state) => ({ ...state, placements: [{ suspectId: second, cell: cell(0, 1) }] }));
+    expect(workspace.points?.at(-1)?.parentId).toBe(cleared?.id);
+    expect(workspace.points?.at(-1)?.state.placements).toEqual([{ suspectId: second, cell: cell(0, 1) }]);
+  });
+
+  it('repairs older history where a confirmation followed a cleared placement', () => {
+    const puzzle = newPuzzle();
+    const first = puzzle.suspects[0].id;
+    const second = puzzle.suspects[1].id;
+    let workspace = newBranchWorkspace();
+    workspace = changeDeduction(workspace, (state) => ({ ...state, placements: [{ suspectId: first, cell: cell(0, 0) }] }));
+    const oldHead = activeHypothesis(workspace).headPointId;
+    const next = { placements: [{ suspectId: second, cell: cell(0, 1) }], notes: {} };
+    const newHead = crypto.randomUUID();
+    workspace = { ...workspace, branches: workspace.branches.map((branch) => ({ ...branch, present: next, headPointId: newHead })), points: [...workspace.points!, { id: newHead, parentId: oldHead, branchId: 'main', kind: 'confirmed', suspectId: second, state: next }] };
+    const restored = parseBranchWorkspace(JSON.parse(JSON.stringify(workspace)), puzzle, next);
+    const bridge = restored.points?.find((point) => point.parentId === oldHead && point.kind === 'checkpoint');
+    expect(bridge).toMatchObject({ name: 'Placement cleared', state: { placements: [] } });
+    expect(restored.points?.find((point) => point.id === newHead)?.parentId).toBe(bridge?.id);
+    expect(parseBranchWorkspace(JSON.parse(JSON.stringify(restored)), puzzle, next).points).toHaveLength(restored.points!.length);
   });
 
   it('branches from Start with an empty board even when Main has only uncheckpointed notes', () => {

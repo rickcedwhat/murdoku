@@ -1,7 +1,7 @@
 import { objectCells, type Placement, type Puzzle } from './puzzle';
 
-export type CellNote = { type: 'empty' | 'blocked' } | { type: 'candidates'; suspectIds: string[] };
-export type Deduction = { placements: Placement[]; notes: Record<string, CellNote> };
+export type CellNote = { type: 'empty' | 'blocked' | 'occupied' } | { type: 'candidates'; suspectIds: string[]; only?: boolean; occupied?: boolean };
+export type Deduction = { placements: Placement[]; notes: Record<string, CellNote>; outlawMarks?: Record<string, 'outlaw' | 'cleared'> };
 export type Hypothesis = { id: string; name: string; present: Deduction; undo: Deduction[]; redo: Deduction[]; headPointId?: string };
 export type Checkpoint = { name: string; state: Deduction; consideredSuspectIds?: string[] };
 export type HistoryPoint = { id: string; parentId?: string; branchId: string; kind: 'start' | 'branch' | 'checkpoint' | 'confirmed'; name?: string; suspectId?: string; state: Deduction; consideredSuspectIds?: string[] };
@@ -12,8 +12,64 @@ const HISTORY_LIMIT = 100;
 function copyDeduction(state: Deduction): Deduction {
   return {
     placements: state.placements.map((item) => ({ ...item })),
-    notes: Object.fromEntries(Object.entries(state.notes).map(([key, note]) => [key, note.type === 'candidates' ? { type: 'candidates', suspectIds: [...note.suspectIds] } : { ...note }])),
+    notes: Object.fromEntries(Object.entries(state.notes).map(([key, note]) => [key, note.type === 'candidates' ? { ...note, suspectIds: [...note.suspectIds] } : { ...note }])),
+    ...(state.outlawMarks ? { outlawMarks: { ...state.outlawMarks } } : {}),
   };
+}
+
+type DeductionDelta = { n?: Record<string, CellNote | null>; p?: Placement[]; o?: Record<string, 'outlaw' | 'cleared'> };
+
+function encodeStates(states: Deduction[]): Deduction[] | { first: Deduction; changes: DeductionDelta[] } {
+  if (states.length < 2) return states;
+  const changes: DeductionDelta[] = [];
+  for (let index = 1; index < states.length; index += 1) {
+    const previous = states[index - 1];
+    const next = states[index];
+    const notes: Record<string, CellNote | null> = {};
+    for (const key of new Set([...Object.keys(previous.notes), ...Object.keys(next.notes)])) {
+      if (JSON.stringify(previous.notes[key]) !== JSON.stringify(next.notes[key])) notes[key] = next.notes[key] ?? null;
+    }
+    const change: DeductionDelta = {};
+    if (Object.keys(notes).length) change.n = notes;
+    if (!samePlacements(previous, next)) change.p = next.placements;
+    if (JSON.stringify(previous.outlawMarks ?? {}) !== JSON.stringify(next.outlawMarks ?? {})) change.o = next.outlawMarks ?? {};
+    changes.push(change);
+  }
+  return { first: states[0], changes };
+}
+
+function decodeStates(raw: unknown): unknown {
+  if (Array.isArray(raw)) return raw;
+  if (!raw || typeof raw !== 'object' || !('first' in raw) || !('changes' in raw) || !Array.isArray(raw.changes)) return raw;
+  const first = raw.first as Deduction;
+  if (!first || !Array.isArray(first.placements) || !first.notes || typeof first.notes !== 'object' || Array.isArray(first.notes) || Object.values(first.notes).some((note) => !note || typeof note !== 'object' || (note.type === 'candidates' && !Array.isArray(note.suspectIds)))) return raw;
+  const states = [copyDeduction(first)];
+  for (const patch of raw.changes) {
+    if (!patch || typeof patch !== 'object') return raw;
+    const next = copyDeduction(states.at(-1)!);
+    if ('p' in patch) {
+      if (!Array.isArray(patch.p)) return raw;
+      if (patch.p.some((item: Placement) => !item || typeof item.suspectId !== 'string' || typeof item.cell !== 'string')) return raw;
+      next.placements = patch.p.map((item: Placement) => ({ ...item }));
+    }
+    if ('n' in patch) {
+      if (!patch.n || typeof patch.n !== 'object' || Array.isArray(patch.n)) return raw;
+      for (const [key, note] of Object.entries(patch.n)) {
+        if (note === null) delete next.notes[key];
+        else next.notes[key] = note as CellNote;
+      }
+    }
+    if ('o' in patch) {
+      if (!patch.o || typeof patch.o !== 'object' || Array.isArray(patch.o) || Object.values(patch.o).some((mark) => mark !== 'outlaw' && mark !== 'cleared')) return raw;
+      next.outlawMarks = { ...patch.o };
+    }
+    states.push(next);
+  }
+  return states;
+}
+
+export function encodeBranchWorkspace(workspace: BranchWorkspace) {
+  return { ...workspace, branches: workspace.branches.map((branch) => ({ ...branch, undo: encodeStates(branch.undo), redo: encodeStates(branch.redo) })) };
 }
 
 export function newBranchWorkspace(initial: Deduction = { placements: [], notes: {} }): BranchWorkspace {
@@ -58,7 +114,9 @@ export function changeDeduction(workspace: BranchWorkspace, update: (state: Dedu
   if (JSON.stringify(next) === JSON.stringify(current.present)) return workspace;
   const base = current.redo.length ? pruneUnreachablePoints(workspace) : workspace;
   const added = next.placements.filter((item) => !current.present.placements.some((old) => old.suspectId === item.suspectId && old.cell === item.cell));
-  const point: HistoryPoint | undefined = added.length ? { id: crypto.randomUUID(), parentId: current.headPointId, branchId: current.id, kind: 'confirmed', suspectId: added[0].suspectId, state: copyDeduction(next) } : undefined;
+  const removed = current.present.placements.some((item) => !next.placements.some((updated) => updated.suspectId === item.suspectId && updated.cell === item.cell));
+  const point: HistoryPoint | undefined = added.length ? { id: crypto.randomUUID(), parentId: current.headPointId, branchId: current.id, kind: 'confirmed', suspectId: added[0].suspectId, state: copyDeduction(next) }
+    : removed ? { id: crypto.randomUUID(), parentId: current.headPointId, branchId: current.id, kind: 'checkpoint', name: 'Placement cleared', state: copyDeduction(next) } : undefined;
   const updated = updateBranch(base, current.id, (branch) => ({ ...branch, present: copyDeduction(next), undo: [...branch.undo, copyDeduction(branch.present)].slice(-HISTORY_LIMIT), redo: [], headPointId: point?.id ?? branch.headPointId }));
   return point ? { ...updated, points: [...(base.points ?? []), point] } : updated;
 }
@@ -141,10 +199,10 @@ function pruneDeduction(state: Deduction, puzzle: Puzzle): Deduction {
     else if (note.type !== 'candidates') notes[key] = note;
     else {
       const suspectIds = note.suspectIds.filter((id) => suspects.has(id));
-      if (suspectIds.length) notes[key] = { type: 'candidates', suspectIds };
+      if (suspectIds.length) notes[key] = { type: 'candidates', suspectIds, ...(note.only && suspectIds.length === 1 ? { only: true } : {}), ...(note.occupied ? { occupied: true } : {}) };
     }
   }
-  return { placements: state.placements.filter((item) => playable.has(item.cell) && suspects.has(item.suspectId) && !blocked.has(item.cell)), notes };
+  return { placements: state.placements.filter((item) => playable.has(item.cell) && suspects.has(item.suspectId) && !blocked.has(item.cell)), notes, ...(state.outlawMarks ? { outlawMarks: Object.fromEntries(Object.entries(state.outlawMarks).filter(([id, mark]) => suspects.has(id) && (mark === 'outlaw' || mark === 'cleared'))) as Record<string, 'outlaw' | 'cleared'> } : {}) };
 }
 
 export function reconcileBranches(workspace: BranchWorkspace, puzzle: Puzzle): BranchWorkspace {
@@ -211,10 +269,25 @@ function compactReplayPoints(workspace: BranchWorkspace): BranchWorkspace {
   return { ...workspace, points: points.map((point) => ({ ...point, parentId: resolve(point.parentId) })), branches: workspace.branches.map((branch) => ({ ...branch, headPointId: resolve(branch.headPointId) })) };
 }
 
+function repairClearedTransitions(workspace: BranchWorkspace): BranchWorkspace {
+  const original = workspace.points ?? [];
+  const byId = new Map(original.map((point) => [point.id, point]));
+  const points: HistoryPoint[] = [];
+  for (const point of original) {
+    const parent = point.parentId && byId.get(point.parentId);
+    const removed = parent && point.kind === 'confirmed' && parent.state.placements.some((item) => !point.state.placements.some((next) => next.suspectId === item.suspectId && next.cell === item.cell));
+    if (!removed || !parent) { points.push(point); continue; }
+    const added = point.state.placements.filter((item) => !parent.state.placements.some((previous) => previous.suspectId === item.suspectId && previous.cell === item.cell));
+    const cleared: HistoryPoint = { id: crypto.randomUUID(), parentId: parent.id, branchId: point.branchId, kind: 'checkpoint', name: 'Placement cleared', state: { ...copyDeduction(point.state), placements: point.state.placements.filter((item) => !added.some((newItem) => newItem.suspectId === item.suspectId && newItem.cell === item.cell)) } };
+    points.push(cleared, { ...point, parentId: cleared.id });
+  }
+  return { ...workspace, points };
+}
+
 export function parseBranchWorkspace(input: unknown, puzzle: Puzzle, legacy: Deduction): BranchWorkspace {
   if (!input || typeof input !== 'object' || !('branches' in input) || !Array.isArray(input.branches)) return reconcileBranches(newBranchWorkspace(legacy), puzzle);
-  const candidate = input as BranchWorkspace;
-  const validState = (state: Deduction): boolean => !!state && Array.isArray(state.placements) && state.placements.every((item) => item && typeof item.suspectId === 'string' && typeof item.cell === 'string') && !!state.notes && typeof state.notes === 'object' && !Array.isArray(state.notes) && Object.values(state.notes).every((note) => note && (note.type === 'empty' || note.type === 'blocked' || (note.type === 'candidates' && Array.isArray(note.suspectIds) && note.suspectIds.every((id) => typeof id === 'string'))));
+  const candidate = { ...(input as BranchWorkspace), branches: (input as BranchWorkspace).branches.map((branch) => ({ ...branch, undo: decodeStates(branch?.undo), redo: decodeStates(branch?.redo) })) } as BranchWorkspace;
+  const validState = (state: Deduction): boolean => !!state && Array.isArray(state.placements) && state.placements.every((item) => item && typeof item.suspectId === 'string' && typeof item.cell === 'string') && !!state.notes && typeof state.notes === 'object' && !Array.isArray(state.notes) && Object.values(state.notes).every((note) => note && (note.type === 'empty' || note.type === 'blocked' || note.type === 'occupied' || (note.type === 'candidates' && Array.isArray(note.suspectIds) && note.suspectIds.every((id) => typeof id === 'string') && (note.occupied === undefined || typeof note.occupied === 'boolean') && (note.only === undefined || (typeof note.only === 'boolean' && (!note.only || note.suspectIds.length === 1)))))) && (state.outlawMarks === undefined || (!!state.outlawMarks && typeof state.outlawMarks === 'object' && !Array.isArray(state.outlawMarks) && Object.values(state.outlawMarks).every((mark) => mark === 'outlaw' || mark === 'cleared')));
   if (!candidate.branches.length || !candidate.branches.some((branch) => branch.id === 'main') || candidate.branches.some((branch) => !branch || typeof branch.id !== 'string' || typeof branch.name !== 'string' || !validState(branch.present) || !Array.isArray(branch.undo) || !Array.isArray(branch.redo) || branch.undo.some((state) => !validState(state)) || branch.redo.some((state) => !validState(state)))) return reconcileBranches(newBranchWorkspace(legacy), puzzle);
   const checkpoint = candidate.checkpoint && typeof candidate.checkpoint.name === 'string' && validState(candidate.checkpoint.state) ? {
     name: candidate.checkpoint.name,
@@ -222,5 +295,5 @@ export function parseBranchWorkspace(input: unknown, puzzle: Puzzle, legacy: Ded
     consideredSuspectIds: Array.isArray(candidate.checkpoint.consideredSuspectIds) ? candidate.checkpoint.consideredSuspectIds.filter((id): id is string => typeof id === 'string') : undefined,
   } : undefined;
   const validPoints = Array.isArray(candidate.points) && candidate.points.length > 0 && candidate.points.every((point) => point && typeof point.id === 'string' && typeof point.branchId === 'string' && ['start', 'branch', 'checkpoint', 'confirmed'].includes(point.kind) && validState(point.state));
-  return reconcileBranches(pruneUnreachablePoints(compactReplayPoints(migrateHistory({ ...candidate, points: validPoints ? candidate.points : undefined, activeId: candidate.branches.some((branch) => branch.id === candidate.activeId) ? candidate.activeId : 'main', checkpoint }))), puzzle);
+  return reconcileBranches(pruneUnreachablePoints(repairClearedTransitions(compactReplayPoints(migrateHistory({ ...candidate, points: validPoints ? candidate.points : undefined, activeId: candidate.branches.some((branch) => branch.id === candidate.activeId) ? candidate.activeId : 'main', checkpoint })))), puzzle);
 }

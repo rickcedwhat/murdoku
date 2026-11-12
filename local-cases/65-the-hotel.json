@@ -1,0 +1,527 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "68816806-d507-46f3-a2f8-9985649801b8",
+  "title": "65. The Hotel",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "room-1",
+      "name": "Room 1",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "2,0",
+        "2,1",
+        "2,2",
+        "2,3"
+      ]
+    },
+    {
+      "id": "room-2",
+      "name": "Room 2",
+      "cells": [
+        "3,0",
+        "3,1",
+        "3,2",
+        "3,3",
+        "4,0",
+        "4,1",
+        "4,2",
+        "4,3",
+        "4,4"
+      ]
+    },
+    {
+      "id": "room-3",
+      "name": "Room 3",
+      "cells": [
+        "5,0",
+        "5,1",
+        "5,2",
+        "5,3",
+        "5,4",
+        "5,5",
+        "5,6",
+        "6,0",
+        "6,1",
+        "6,2",
+        "6,3",
+        "6,4",
+        "6,5",
+        "6,6"
+      ]
+    },
+    {
+      "id": "room-4",
+      "name": "Room 4",
+      "cells": [
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,6",
+        "2,7",
+        "2,8"
+      ]
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "cells": [
+        "0,4",
+        "0,5",
+        "1,4",
+        "1,5",
+        "2,4",
+        "2,5",
+        "3,4",
+        "3,5",
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,5",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,7",
+        "5,8",
+        "6,7",
+        "6,8",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "7,4",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3",
+        "8,4",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed"
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "canShareCell": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "chair",
+      "cell": "1,8"
+    },
+    {
+      "id": "object-02",
+      "kindId": "chair",
+      "cell": "2,0"
+    },
+    {
+      "id": "object-03",
+      "kindId": "chair",
+      "cell": "5,0"
+    },
+    {
+      "id": "object-04",
+      "kindId": "bed",
+      "cell": "1,0",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-05",
+      "kindId": "bed",
+      "cell": "3,0",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-06",
+      "kindId": "bed",
+      "cell": "5,1",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-07",
+      "kindId": "bed",
+      "cell": "0,7",
+      "bedDirection": "S"
+    },
+    {
+      "id": "object-08",
+      "kindId": "carpet",
+      "cell": "1,5"
+    },
+    {
+      "id": "object-09",
+      "kindId": "carpet",
+      "cell": "3,5"
+    },
+    {
+      "id": "object-10",
+      "kindId": "carpet",
+      "cell": "3,6"
+    },
+    {
+      "id": "object-11",
+      "kindId": "carpet",
+      "cell": "4,5"
+    },
+    {
+      "id": "object-12",
+      "kindId": "carpet",
+      "cell": "4,6"
+    },
+    {
+      "id": "object-13",
+      "kindId": "carpet",
+      "cell": "7,1"
+    },
+    {
+      "id": "object-14",
+      "kindId": "carpet",
+      "cell": "7,2"
+    },
+    {
+      "id": "object-15",
+      "kindId": "carpet",
+      "cell": "7,3"
+    },
+    {
+      "id": "object-16",
+      "kindId": "carpet",
+      "cell": "8,1"
+    },
+    {
+      "id": "object-17",
+      "kindId": "carpet",
+      "cell": "8,2"
+    },
+    {
+      "id": "object-18",
+      "kindId": "carpet",
+      "cell": "8,3"
+    },
+    {
+      "id": "object-19",
+      "kindId": "table",
+      "cell": "0,6"
+    },
+    {
+      "id": "object-20",
+      "kindId": "table",
+      "cell": "2,4"
+    },
+    {
+      "id": "object-21",
+      "kindId": "table",
+      "cell": "6,3"
+    },
+    {
+      "id": "object-22",
+      "kindId": "tv",
+      "cell": "0,3"
+    },
+    {
+      "id": "object-23",
+      "kindId": "tv",
+      "cell": "0,8"
+    },
+    {
+      "id": "object-24",
+      "kindId": "tv",
+      "cell": "4,2"
+    },
+    {
+      "id": "object-25",
+      "kindId": "tv",
+      "cell": "5,5"
+    },
+    {
+      "id": "object-26",
+      "kindId": "tv",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-27",
+      "kindId": "plant",
+      "cell": "0,1"
+    },
+    {
+      "id": "object-28",
+      "kindId": "plant",
+      "cell": "4,1"
+    },
+    {
+      "id": "object-29",
+      "kindId": "plant",
+      "cell": "4,4"
+    },
+    {
+      "id": "object-30",
+      "kindId": "plant",
+      "cell": "5,8"
+    },
+    {
+      "id": "object-31",
+      "kindId": "plant",
+      "cell": "6,6"
+    },
+    {
+      "id": "object-32",
+      "kindId": "window",
+      "cell": "2,8",
+      "side": "E"
+    },
+    {
+      "id": "object-33",
+      "kindId": "window",
+      "cell": "4,0",
+      "side": "W"
+    },
+    {
+      "id": "object-34",
+      "kindId": "window",
+      "cell": "8,0",
+      "side": "W"
+    },
+    {
+      "id": "object-35",
+      "kindId": "window",
+      "cell": "8,8",
+      "side": "E"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "anna",
+      "name": "Anna",
+      "clue": "She was on a carpet and was directly beside an empty room.",
+      "portrait": "/people/65-the-hotel/anna.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "brittney",
+      "name": "Brittney",
+      "clue": "She was alone with Charles.",
+      "portrait": "/people/65-the-hotel/brittney.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "charles",
+      "name": "Charles",
+      "clue": "He was the only person sitting in a chair.",
+      "portrait": "/people/65-the-hotel/charles.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "dean",
+      "name": "Dean",
+      "clue": "He was beside a TV.",
+      "portrait": "/people/65-the-hotel/dean.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "ethan",
+      "name": "Ethan",
+      "clue": "He was in a corner of Room 1, 2, or 3.",
+      "portrait": "/people/65-the-hotel/ethan.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "frida",
+      "name": "Frida",
+      "clue": "She was beside a table.",
+      "portrait": "/people/65-the-hotel/frida.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "georgina",
+      "name": "Georgina",
+      "clue": "She was in the Hallway alone with two other women.",
+      "portrait": "/people/65-the-hotel/georgina.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "hilda",
+      "name": "Hilda",
+      "clue": "She was the only person beside a window.",
+      "portrait": "/people/65-the-hotel/hilda.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vinny",
+      "name": "Vinny",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/65-the-hotel/vinny.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "There was exactly one person on a carpet.",
+    "There was exactly one empty room."
+  ],
+  "rules": {
+    "emptyRooms": 1
+  }
+}

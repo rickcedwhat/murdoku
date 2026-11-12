@@ -1,0 +1,609 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "a29e3830-cb7e-4e77-89a1-31aef4fea224",
+  "title": "48. Office Space",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "office-a",
+      "name": "Office A",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3"
+      ]
+    },
+    {
+      "id": "office-b",
+      "name": "Office B",
+      "cells": [
+        "2,0",
+        "2,1",
+        "2,2",
+        "2,3",
+        "3,0",
+        "3,1",
+        "3,2",
+        "3,3"
+      ]
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "cells": [
+        "0,4",
+        "1,4",
+        "2,4",
+        "3,4",
+        "4,0",
+        "4,1",
+        "4,2",
+        "4,3",
+        "4,4",
+        "4,5",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,4",
+        "6,4",
+        "7,4",
+        "8,4"
+      ]
+    },
+    {
+      "id": "office-c",
+      "name": "Office C",
+      "cells": [
+        "0,5",
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,5",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,5",
+        "2,6",
+        "2,7",
+        "2,8",
+        "3,5",
+        "3,6",
+        "3,7",
+        "3,8"
+      ]
+    },
+    {
+      "id": "break-room",
+      "name": "Break Room",
+      "cells": [
+        "5,0",
+        "5,1",
+        "5,2",
+        "5,3",
+        "6,0",
+        "6,1",
+        "6,2",
+        "6,3",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3"
+      ]
+    },
+    {
+      "id": "office-d",
+      "name": "Office D",
+      "cells": [
+        "5,5",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,5",
+        "6,6",
+        "6,7",
+        "6,8",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair",
+      "canShareCell": false
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed",
+      "canShareCell": false
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet",
+      "canShareCell": true
+    },
+    {
+      "id": "desk",
+      "name": "Desk",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "desk",
+      "canShareCell": false
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table",
+      "canShareCell": false
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv",
+      "canShareCell": false
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant",
+      "canShareCell": false
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase",
+      "canShareCell": false
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar",
+      "canShareCell": false
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "carpet",
+      "cell": "0,1"
+    },
+    {
+      "id": "object-02",
+      "kindId": "carpet",
+      "cell": "0,2"
+    },
+    {
+      "id": "object-03",
+      "kindId": "carpet",
+      "cell": "1,1"
+    },
+    {
+      "id": "object-04",
+      "kindId": "carpet",
+      "cell": "1,2"
+    },
+    {
+      "id": "object-05",
+      "kindId": "carpet",
+      "cell": "2,1"
+    },
+    {
+      "id": "object-06",
+      "kindId": "carpet",
+      "cell": "2,2"
+    },
+    {
+      "id": "object-07",
+      "kindId": "carpet",
+      "cell": "3,1"
+    },
+    {
+      "id": "object-08",
+      "kindId": "carpet",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-09",
+      "kindId": "carpet",
+      "cell": "1,6"
+    },
+    {
+      "id": "object-10",
+      "kindId": "carpet",
+      "cell": "2,6"
+    },
+    {
+      "id": "object-11",
+      "kindId": "carpet",
+      "cell": "2,7"
+    },
+    {
+      "id": "object-12",
+      "kindId": "carpet",
+      "cell": "5,1"
+    },
+    {
+      "id": "object-13",
+      "kindId": "carpet",
+      "cell": "5,2"
+    },
+    {
+      "id": "object-14",
+      "kindId": "carpet",
+      "cell": "6,1"
+    },
+    {
+      "id": "object-15",
+      "kindId": "carpet",
+      "cell": "7,1"
+    },
+    {
+      "id": "object-16",
+      "kindId": "carpet",
+      "cell": "7,2"
+    },
+    {
+      "id": "object-17",
+      "kindId": "carpet",
+      "cell": "8,1"
+    },
+    {
+      "id": "object-18",
+      "kindId": "carpet",
+      "cell": "6,6"
+    },
+    {
+      "id": "object-19",
+      "kindId": "carpet",
+      "cell": "6,7"
+    },
+    {
+      "id": "object-20",
+      "kindId": "carpet",
+      "cell": "7,6"
+    },
+    {
+      "id": "object-21",
+      "kindId": "carpet",
+      "cell": "7,7"
+    },
+    {
+      "id": "object-22",
+      "kindId": "table",
+      "cell": "1,3"
+    },
+    {
+      "id": "object-23",
+      "kindId": "table",
+      "cell": "2,3"
+    },
+    {
+      "id": "object-24",
+      "kindId": "table",
+      "cell": "1,5"
+    },
+    {
+      "id": "object-25",
+      "kindId": "table",
+      "cell": "2,5"
+    },
+    {
+      "id": "object-26",
+      "kindId": "table",
+      "cell": "3,5"
+    },
+    {
+      "id": "object-27",
+      "kindId": "table",
+      "cell": "8,2"
+    },
+    {
+      "id": "object-28",
+      "kindId": "table",
+      "cell": "8,5"
+    },
+    {
+      "id": "object-29",
+      "kindId": "table",
+      "cell": "8,6"
+    },
+    {
+      "id": "object-30",
+      "kindId": "chair",
+      "cell": "3,3"
+    },
+    {
+      "id": "object-31",
+      "kindId": "chair",
+      "cell": "0,5"
+    },
+    {
+      "id": "object-32",
+      "kindId": "chair",
+      "cell": "7,0"
+    },
+    {
+      "id": "object-33",
+      "kindId": "chair",
+      "cell": "5,6"
+    },
+    {
+      "id": "object-34",
+      "kindId": "plant",
+      "cell": "1,7"
+    },
+    {
+      "id": "object-35",
+      "kindId": "plant",
+      "cell": "3,8"
+    },
+    {
+      "id": "object-36",
+      "kindId": "plant",
+      "cell": "6,2"
+    },
+    {
+      "id": "object-37",
+      "kindId": "plant",
+      "cell": "5,8"
+    },
+    {
+      "id": "object-38",
+      "kindId": "plant",
+      "cell": "7,8"
+    },
+    {
+      "id": "object-39",
+      "kindId": "tv",
+      "cell": "1,8"
+    },
+    {
+      "id": "object-40",
+      "kindId": "tv",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-41",
+      "kindId": "tv",
+      "cell": "6,8"
+    },
+    {
+      "id": "object-42",
+      "kindId": "window",
+      "cell": "0,0",
+      "side": "W"
+    },
+    {
+      "id": "object-43",
+      "kindId": "window",
+      "cell": "2,0",
+      "side": "W"
+    },
+    {
+      "id": "object-44",
+      "kindId": "window",
+      "cell": "0,6",
+      "side": "N"
+    },
+    {
+      "id": "object-45",
+      "kindId": "window",
+      "cell": "0,7",
+      "side": "N"
+    },
+    {
+      "id": "object-46",
+      "kindId": "carpet",
+      "cell": "1,7"
+    },
+    {
+      "id": "object-47",
+      "kindId": "carpet",
+      "cell": "6,2"
+    },
+    {
+      "id": "object-48",
+      "kindId": "carpet",
+      "cell": "8,2"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "albert",
+      "name": "Albert",
+      "clue": "In total, four people were on a carpet, but he was not one of them.",
+      "portrait": "/people/office-space/albert.svg",
+      "isVictim": false
+    },
+    {
+      "id": "belah",
+      "name": "Belah",
+      "clue": "She was alone in either Office A or Office B.",
+      "portrait": "/people/office-space/belah.svg",
+      "isVictim": false
+    },
+    {
+      "id": "calvin",
+      "name": "Calvin",
+      "clue": "There was a TV in his room, in the same row.",
+      "portrait": "/people/office-space/calvin.svg",
+      "isVictim": false
+    },
+    {
+      "id": "delia",
+      "name": "Delia",
+      "clue": "She was in the bottom row of her room.",
+      "portrait": "/people/office-space/delia.svg",
+      "isVictim": false
+    },
+    {
+      "id": "eli",
+      "name": "Eli",
+      "clue": "He was in a corner of the room. He was not in the Hallway.",
+      "portrait": "/people/office-space/eli.svg",
+      "isVictim": false
+    },
+    {
+      "id": "fatima",
+      "name": "Fatima",
+      "clue": "She was in front of a window.",
+      "portrait": "/people/office-space/fatima.svg",
+      "isVictim": false
+    },
+    {
+      "id": "greg",
+      "name": "Greg",
+      "clue": "He was in Office C. There was another person in his room.",
+      "portrait": "/people/office-space/greg.svg",
+      "isVictim": false
+    },
+    {
+      "id": "harriet",
+      "name": "Harriet",
+      "clue": "She was alone.",
+      "portrait": "/people/office-space/harriet.svg",
+      "isVictim": false
+    },
+    {
+      "id": "viviana",
+      "name": "Viviana",
+      "clue": "The Victim. She was alone with the murderer.",
+      "portrait": "/people/office-space/viviana.svg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "There was exactly one person on a chair."
+  ],
+  "rules": {}
+}

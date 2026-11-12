@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   assignCellToRoom,
   cell,
@@ -9,111 +9,52 @@ import {
   normalizeRuleCount,
   objectCells,
   OBJECT_ART,
+  PERSON_ROLES,
+  TASK_KINDS,
   parsePuzzle,
   placeObject,
   resizePuzzle,
+  shipBounds,
   validatePlacements,
+  validateOutlawMarks,
   validatePuzzle,
   type Cell,
   type Puzzle,
   type WallSide,
 } from './puzzle';
 import { ObjectMark } from './ObjectMark';
+import { TableLayer } from './TableLayer';
+import { ShipLayer } from './ShipLayer';
+import { tableShapes } from './tableGeometry';
 import { activeHypothesis, changeDeduction, continueFromPoint, createHypothesis, discardHypothesis, newBranchWorkspace, reconcileBranches, redoDeduction, renameHypothesis, saveCheckpoint, undoDeduction, type BranchWorkspace, type HistoryPoint } from './branches';
-import { CASE_LIBRARY_KEY, LEGACY_CASE_KEY, fillLineWithXs, importTargetsActiveCase, newSavedCase, parseCaseLibrary, removeConfirmedCandidate, upsertCase, type SavedCase } from './cases';
+import { CASE_LIBRARY_KEY, LEGACY_CASE_KEY, fillLineWithXs, importTargetsActiveCase, newSavedCase, parseCaseLibrary, removeConfirmedCandidate, serializeCaseLibrary, sortCases, upsertCase, type CaseSort, type SavedCase } from './cases';
 import { suspectLetter as letterForSuspect, suspectsForInitial } from './suspectLetters';
+import { answerKeyFor, answerSignature, checkAnswer, openCellsRemaining } from './answerCheck';
 import collegeDormitoryJson from '../local-cases/46-college-dormitory.json';
 
 type Mode = 'edit' | 'play';
-type Tool = 'outline' | 'room' | 'object' | 'erase';
-type EditorTab = 'setup' | 'rooms' | 'furniture' | 'people' | 'rules';
-type NoteTool = 'erase' | null;
+type Tool = 'outline' | 'room' | 'object' | 'erase' | 'marker' | 'cat' | 'none';
+type EditorTab = 'setup' | 'rooms' | 'furniture' | 'markers' | 'people' | 'rules';
+const MARKERS = [
+  { kind: 'anubis', label: 'Anubis · must be alone', symbol: '◆', color: '#51435f' },
+  { kind: 'ra', label: 'Ra · cannot be alone', symbol: '◕', color: '#e4d659' },
+  { kind: 'hunter', label: 'Hunter', symbol: '⌁', color: '#eb7d6d' },
+  { kind: 'fisher', label: 'Fisher', symbol: '◆', color: '#7f8de7' },
+  { kind: 'toolmaker', label: 'Toolmaker', symbol: '✣', color: '#ead37f' },
+  { kind: 'gatherer', label: 'Gatherer', symbol: '✿', color: '#9a548d' },
+  { kind: 'wolf-tamer', label: 'Wolf tamer', symbol: '♞', color: '#ded0dd' },
+] as const;
 const ROOM_COLORS = ['#d9e9df', '#f5e5cd', '#dce7f2', '#eadff0', '#f4deda', '#e8ebd6', '#e5dfea', '#dbece9'];
 const HIDDEN_BUNDLED_CASES_KEY = 'murdoku-hidden-bundled-cases-v1';
-
-type HistoryEntry = { kind: 'point'; point: HistoryPoint } | { kind: 'fold'; id: string; count: number; expanded: boolean; branchId: string; hiddenIds: string[]; parentId: string };
-
-function historyEntries(points: HistoryPoint[], expandedIds: string[]): HistoryEntry[] {
-  const children = new Map<string, HistoryPoint[]>();
-  for (const point of points) if (point.parentId) children.set(point.parentId, [...(children.get(point.parentId) ?? []), point]);
-  const ordered: HistoryPoint[] = [];
-  const visited = new Set<string>();
-  const visit = (point: HistoryPoint) => {
-    if (visited.has(point.id)) return;
-    visited.add(point.id);
-    ordered.push(point);
-    for (const child of [...(children.get(point.id) ?? [])].sort((left, right) => Number(left.branchId === point.branchId) - Number(right.branchId === point.branchId))) visit(child);
-  };
-  for (const point of points) if (point.kind === 'start') visit(point);
-  for (const point of points) visit(point);
-  const newestFirst = ordered.reverse();
-  const entries: HistoryEntry[] = [];
-  for (let index = 0; index < newestFirst.length;) {
-    const point = newestFirst[index];
-    if (point.kind !== 'confirmed') { entries.push({ kind: 'point', point }); index += 1; continue; }
-    let end = index + 1;
-    while (end < newestFirst.length && newestFirst[end].kind === 'confirmed' && newestFirst[end].branchId === point.branchId) end += 1;
-    const run = newestFirst.slice(index, end);
-    if (run.length <= 3) entries.push(...run.map((item): HistoryEntry => ({ kind: 'point', point: item })));
-    else {
-      const id = `${run[0].id}:${run.at(-1)!.id}`;
-      const expanded = expandedIds.includes(id);
-      entries.push({ kind: 'point', point: run[0] }, { kind: 'point', point: run[1] }, { kind: 'fold', id, count: run.length - 3, expanded, branchId: point.branchId, hiddenIds: run.slice(2, -1).map((item) => item.id), parentId: run.at(-1)!.id });
-      if (expanded) entries.push(...run.slice(2, -1).map((item): HistoryEntry => ({ kind: 'point', point: item })));
-      entries.push({ kind: 'point', point: run.at(-1)! });
-    }
-    index = end;
-  }
-  return entries;
-}
-
-function historyLane(point: HistoryPoint, pointById: Map<string, HistoryPoint>, branches: BranchWorkspace['branches']): number {
-  if (point.kind === 'branch') {
-    const parent = point.parentId && pointById.get(point.parentId);
-    if (parent) return historyLane(parent, pointById, branches);
-  }
-  return Math.max(0, branches.findIndex((branch) => branch.id === point.branchId));
-}
-
-function historyRowCenters(entries: HistoryEntry[]): number[] {
-  let top = 0;
-  return entries.map((entry) => {
-    const height = entry.kind === 'fold' ? 26 : 39;
-    const center = top + height / 2;
-    top += height;
-    return center;
-  });
-}
-
-function historyPaths(entries: HistoryEntry[], points: HistoryPoint[], branches: BranchWorkspace['branches'], rowCenters: number[]): string[] {
-  const pointById = new Map(points.map((point) => [point.id, point]));
-  const visible = new Map<string, number>();
-  entries.forEach((entry, index) => {
-    if (entry.kind === 'point') visible.set(entry.point.id, index);
-    else if (!entry.expanded) entry.hiddenIds.forEach((id) => visible.set(id, index));
-  });
-  const lane = (branchId: string) => Math.max(0, branches.findIndex((branch) => branch.id === branchId));
-  const laneX = (branchId: string) => 12 + lane(branchId) * 23;
-  const rowY = (index: number) => rowCenters[index];
-  const paths = new Set<string>();
-  entries.forEach((entry, index) => {
-    if (entry.kind === 'fold' && entry.expanded) return;
-    let parentId = entry.kind === 'point' ? entry.point.parentId : entry.parentId;
-    while (parentId && !visible.has(parentId)) parentId = pointById.get(parentId)?.parentId;
-    if (!parentId) return;
-    const parentIndex = visible.get(parentId)!;
-    if (parentIndex === index) return;
-    const branchId = entry.kind === 'point' ? entry.point.branchId : entry.branchId;
-    const parentBranchId = pointById.get(parentId)?.branchId ?? branchId;
-    const x = entry.kind === 'point' ? 12 + historyLane(entry.point, pointById, branches) * 23 : laneX(branchId);
-    const parent = pointById.get(parentId);
-    const parentX = parent ? 12 + historyLane(parent, pointById, branches) * 23 : laneX(parentBranchId);
-    const y = rowY(index);
-    const parentY = rowY(parentIndex);
-    paths.add(x === parentX ? `M ${x} ${y} V ${parentY}` : `M ${x} ${y} L ${parentX} ${parentY}`);
-  });
-  return [...paths];
-}
+const CASE_SORT_KEY = 'murdoku-case-sort-v1';
+const CONFETTI_COLORS = ['#e4b363', '#d96c5f', '#6a9db2', '#7fb37f', '#b48ad0', '#f2d16b'];
+const CONFETTI = Array.from({ length: 56 }, (_, index) => ({
+  left: (index * 37) % 100,
+  delay: (index % 14) * 0.07,
+  duration: 2.2 + (index % 5) * 0.35,
+  drift: ((index * 29) % 80) - 40,
+  color: CONFETTI_COLORS[index % CONFETTI_COLORS.length],
+}));
 
 function loadCases(): SavedCase[] {
   try {
@@ -124,7 +65,7 @@ function loadCases(): SavedCase[] {
     if (Array.isArray(hidden) && hidden.includes(collegeDormitory.id)) return existing;
     if (existing.some((saved) => saved.puzzle.id === collegeDormitory.id || saved.puzzle.title === collegeDormitory.title)) return existing;
     const cases = [newSavedCase(collegeDormitory, 'play'), ...existing];
-    try { localStorage.setItem(CASE_LIBRARY_KEY, JSON.stringify({ version: 1, cases })); } catch { /* Keep the case available in memory. */ }
+    try { localStorage.setItem(CASE_LIBRARY_KEY, serializeCaseLibrary(cases)); } catch { /* Keep the case available in memory. */ }
     return cases;
   } catch {
     return [];
@@ -134,18 +75,28 @@ function loadCases(): SavedCase[] {
 export default function App() {
   const [initial] = useState(loadCases);
   const [cases, setCases] = useState<SavedCase[]>(initial);
+  const [caseSort, setCaseSort] = useState<CaseSort>(() => {
+    try {
+      const saved = localStorage.getItem(CASE_SORT_KEY);
+      if (saved === 'oldest' || saved === 'title-asc' || saved === 'title-desc') return saved;
+    } catch { /* Use the default order if storage is unavailable. */ }
+    return 'recent';
+  });
+  const sortedCases = useMemo(() => sortCases(cases, caseSort), [cases, caseSort]);
   const [activeCaseId, setActiveCaseId] = useState<string | null>(null);
   const [puzzle, setPuzzle] = useState<Puzzle>(() => initial[0]?.puzzle ?? newPuzzle());
   const [branchWorkspace, setBranchWorkspace] = useState<BranchWorkspace>(() => initial[0]?.branchWorkspace ?? newBranchWorkspace());
   const [consideredSuspectIds, setConsideredSuspectIds] = useState<string[]>(initial[0]?.consideredSuspectIds ?? []);
   const [scratchNotes, setScratchNotes] = useState(initial[0]?.scratchNotes ?? '');
+  const [activeClueIndex, setActiveClueIndex] = useState(0);
+  const [highlight, setHighlight] = useState<{ type: 'person' | 'furniture'; id: string } | null>(null);
   const [mode, setMode] = useState<Mode>('edit');
   const [editorTab, setEditorTab] = useState<EditorTab>('setup');
   const [playTab, setPlayTab] = useState<'clues' | 'checks'>('clues');
-  const [noteTool, setNoteTool] = useState<NoteTool>(null);
-  const [tool, setTool] = useState<Tool>('room');
+  const [tool, setTool] = useState<Tool>('outline');
   const [selectedRoom, setSelectedRoom] = useState(initial[0]?.puzzle.rooms[0]?.id ?? '');
   const [selectedKind, setSelectedKind] = useState(initial[0]?.puzzle.objectKinds[0]?.id ?? '');
+  const [selectedMarker, setSelectedMarker] = useState<Puzzle['cellMarkers'][number]['kind']>('anubis');
   const [bedDirection, setBedDirection] = useState<WallSide>('E');
   const [activeNoteCell, setActiveNoteCell] = useState<Cell | null>(null);
   const [personChoices, setPersonChoices] = useState<{ cell: Cell; ids: string[]; confirmed: boolean } | null>(null);
@@ -153,14 +104,31 @@ export default function App() {
   const [overlayHeld, setOverlayHeld] = useState(false);
   const [viewPointId, setViewPointId] = useState<string | null>(null);
   const [checkpointName, setCheckpointName] = useState('');
-  const [expandedHistory, setExpandedHistory] = useState<string[]>([]);
   const [notice, setNotice] = useState('');
+  const [checkedAnswer, setCheckedAnswer] = useState<{ board: string; outcome: 'correct' | 'wrong' } | null>(null);
+  const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [darkTheme, setDarkTheme] = useState(() => {
+    try {
+      const saved = localStorage.getItem('murdoku-dark-theme-v1');
+      if (saved !== null) return saved === 'true';
+    } catch { /* Use the device preference when storage is unavailable. */ }
+    return window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
   const [saveFailed, setSaveFailed] = useState(false);
   const [cellWidth, setCellWidth] = useState(58);
   const boardRef = useRef<HTMLDivElement>(null);
   const drawingPointer = useRef<number | null>(null);
   const paintedCells = useRef(new Set<string>());
   const libraryReady = useRef(false);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = darkTheme ? 'dark' : 'light';
+    try { localStorage.setItem('murdoku-dark-theme-v1', String(darkTheme)); } catch { /* Keep the theme for this session. */ }
+  }, [darkTheme]);
+
+  useEffect(() => {
+    try { localStorage.setItem(CASE_SORT_KEY, caseSort); } catch { /* Keep the choice for this session. */ }
+  }, [caseSort]);
 
   useEffect(() => {
     const board = boardRef.current;
@@ -190,7 +158,7 @@ export default function App() {
   useEffect(() => {
     if (!libraryReady.current) { libraryReady.current = true; return; }
     try {
-      localStorage.setItem(CASE_LIBRARY_KEY, JSON.stringify({ version: 1, cases }));
+      localStorage.setItem(CASE_LIBRARY_KEY, serializeCaseLibrary(cases));
       setSaveFailed(false);
     } catch (error) {
       console.warn('Could not save this case on this device.', error);
@@ -210,6 +178,19 @@ export default function App() {
     window.addEventListener('keyup', onKeyUp);
     window.addEventListener('blur', onBlur);
     return () => { window.removeEventListener('keydown', onKeyDown); window.removeEventListener('keyup', onKeyUp); window.removeEventListener('blur', onBlur); };
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== 'play') return;
+    const clearCellOnOutsideClick = (event: globalThis.PointerEvent) => {
+      if ((event.target as Element | null)?.closest('.deduction-grid, .line-actions')) return;
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && focused.closest('.deduction-grid')) focused.blur();
+      setActiveNoteCell(null);
+      setPersonChoices(null);
+    };
+    document.addEventListener('pointerdown', clearCellOnOutsideClick, true);
+    return () => document.removeEventListener('pointerdown', clearCellOnOutsideClick, true);
   }, [mode]);
 
   const playable = useMemo(() => new Set(puzzle.playable), [puzzle.playable]);
@@ -258,7 +239,9 @@ export default function App() {
     }
     return labels;
   }, [puzzle, cellWidth]);
-  const floorObjectsByCell = useMemo(() => new Map(puzzle.objects.filter((object) => !object.side).flatMap((object) => objectCells(puzzle, object).map((key) => [key, object] as const))), [puzzle]);
+  const sharedObjectsByCell = useMemo(() => new Map(puzzle.objects.filter((object) => !object.side && puzzle.objectKinds.find((kind) => kind.id === object.kindId)?.canShareCell).flatMap((object) => objectCells(puzzle, object).map((key) => [key, object] as const))), [puzzle]);
+  const floorObjectsByCell = useMemo(() => new Map(puzzle.objects.filter((object) => !object.side).sort((a, b) => Number(!!puzzle.objectKinds.find((kind) => kind.id === b.kindId)?.canShareCell) - Number(!!puzzle.objectKinds.find((kind) => kind.id === a.kindId)?.canShareCell)).flatMap((object) => objectCells(puzzle, object).map((key) => [key, object] as const))), [puzzle]);
+  const tables = useMemo(() => tableShapes(puzzle), [puzzle]);
   const wallObjectsByCell = useMemo(() => {
     const byCell = new Map<string, Puzzle['objects']>();
     for (const object of puzzle.objects.filter((item) => item.side)) {
@@ -267,15 +250,46 @@ export default function App() {
     return byCell;
   }, [puzzle.objects]);
   const kindById = useMemo(() => new Map(puzzle.objectKinds.map((kind) => [kind.id, kind])), [puzzle.objectKinds]);
+  const furnitureKey = (kind: Puzzle['objectKinds'][number]) => kind.art === 'custom' ? kind.id : kind.art;
+  const furnitureKinds = [...new Map(puzzle.objectKinds.map((kind) => [furnitureKey(kind), kind])).values()];
+  const usedGlyphs = MARKERS.filter((marker) => (marker.kind === 'anubis' || marker.kind === 'ra') && puzzle.cellMarkers.some((cellMarker) => cellMarker.kind === marker.kind));
+  const usedTasks = MARKERS.filter((marker) => marker.kind !== 'anubis' && marker.kind !== 'ra' && puzzle.cellMarkers.some((cellMarker) => cellMarker.kind === marker.kind));
+  const clues = [...puzzle.suspects.map((person) => ({ id: person.id, name: person.name, text: person.clue.trim() || 'No clue entered.', portrait: person.portrait, isVictim: person.isVictim, isPerson: true })), ...puzzle.caseClues.filter((clue) => clue.trim()).map((clue, index) => ({ id: `case-${index}`, name: 'Case clue', text: clue, portrait: undefined, isVictim: false, isPerson: false }))];
+  const activeClue = clues[Math.min(activeClueIndex, clues.length - 1)];
   const activeBranch = activeHypothesis(branchWorkspace);
   const viewPoint = branchWorkspace.points?.find((point) => point.id === viewPointId);
-  const history = useMemo(() => historyEntries(branchWorkspace.points ?? [], expandedHistory), [branchWorkspace.points, expandedHistory]);
   const historyPointsById = useMemo(() => new Map((branchWorkspace.points ?? []).map((point) => [point.id, point])), [branchWorkspace.points]);
-  const historyCenters = useMemo(() => historyRowCenters(history), [history]);
-  const historyLines = useMemo(() => historyPaths(history, branchWorkspace.points ?? [], branchWorkspace.branches, historyCenters), [history, branchWorkspace.points, branchWorkspace.branches, historyCenters]);
-  const historyHeight = history.reduce((height, entry) => height + (entry.kind === 'fold' ? 26 : 39), 0);
+  const branchTimeline = useMemo(() => {
+    const timeline: HistoryPoint[] = [];
+    const seen = new Set<string>();
+    let point = activeBranch.headPointId ? historyPointsById.get(activeBranch.headPointId) : undefined;
+    while (point && !seen.has(point.id)) {
+      timeline.push(point);
+      seen.add(point.id);
+      point = point.parentId ? historyPointsById.get(point.parentId) : undefined;
+    }
+    return timeline.reverse();
+  }, [activeBranch.headPointId, historyPointsById]);
+  const otherBranches = useMemo(() => {
+    const activeIds = new Set(branchTimeline.map((point) => point.id));
+    return branchWorkspace.branches.filter((branch) => branch.id !== activeBranch.id).flatMap((branch) => {
+      const path: HistoryPoint[] = [];
+      const seen = new Set<string>();
+      let point = branch.headPointId ? historyPointsById.get(branch.headPointId) : undefined;
+      while (point && !seen.has(point.id)) {
+        path.push(point);
+        seen.add(point.id);
+        point = point.parentId ? historyPointsById.get(point.parentId) : undefined;
+      }
+      const shared = path.find((item) => activeIds.has(item.id));
+      const tip = path[0];
+      const fork = [...path].reverse().find((item) => item.kind === 'branch' && item.branchId === branch.id) ?? path.find((item) => !activeIds.has(item.id)) ?? tip;
+      return shared && tip ? [{ branch, sharedId: shared.id, fork, tip, parentBranchName: branchWorkspace.branches.find((item) => item.id === historyPointsById.get(fork.parentId ?? '')?.branchId)?.name }] : [];
+    });
+  }, [activeBranch.id, branchTimeline, branchWorkspace.branches, historyPointsById]);
   const viewedTip = viewPoint && branchWorkspace.branches.find((branch) => branch.headPointId === viewPoint.id);
-  const { placements, notes } = viewPoint?.kind === 'start' ? viewPoint.state : viewedTip?.present ?? viewPoint?.state ?? activeBranch.present;
+  const sameBoardBranches = viewedTip && viewPoint?.kind !== 'start' ? branchWorkspace.branches.filter((branch) => branch.id !== viewedTip.id && JSON.stringify([...branch.present.placements].sort((a, b) => a.suspectId.localeCompare(b.suspectId))) === JSON.stringify([...viewedTip.present.placements].sort((a, b) => a.suspectId.localeCompare(b.suspectId))) && JSON.stringify(Object.entries(branch.present.notes).sort(([a], [b]) => a.localeCompare(b))) === JSON.stringify(Object.entries(viewedTip.present.notes).sort(([a], [b]) => a.localeCompare(b))) && JSON.stringify(Object.entries(branch.present.outlawMarks ?? {}).sort(([a], [b]) => a.localeCompare(b))) === JSON.stringify(Object.entries(viewedTip.present.outlawMarks ?? {}).sort(([a], [b]) => a.localeCompare(b)))) : [];
+  const { placements, notes, outlawMarks = {} } = viewPoint?.kind === 'start' ? viewPoint.state : viewedTip?.present ?? viewPoint?.state ?? activeBranch.present;
   const placementsByCell = useMemo(() => new Map(placements.map((placement) => [placement.cell, placement])), [placements]);
   const victimId = puzzle.suspects.find((suspect) => suspect.isVictim)?.id;
   const victimPlacement = placements.find((placement) => placement.suspectId === victimId);
@@ -283,10 +297,28 @@ export default function App() {
   const victimRoommates = victimRoom === undefined ? [] : placements.filter((placement) => placement.suspectId !== victimId && roomByCell.get(placement.cell) === victimRoom);
   const murdererId = victimRoommates.length === 1 ? victimRoommates[0].suspectId : undefined;
   const selectedPlacement = placements.find((placement) => placement.cell === activeNoteCell);
+  const selectedOccupied = !!activeNoteCell && (notes[activeNoteCell]?.type === 'occupied' || (notes[activeNoteCell]?.type === 'candidates' && notes[activeNoteCell].occupied));
   const showDiagramMap = mode === 'play' && (overlayPinned || overlayHeld);
   const deductionCellSize = Math.max(42, Math.ceil(Math.sqrt(puzzle.suspects.length)) * 14);
   const setupProblems = validatePuzzle(puzzle);
-  const playProblems = validatePlacements(puzzle, placements);
+  const playProblems = [...validatePlacements(puzzle, placements), ...validateOutlawMarks(puzzle, outlawMarks)];
+  const hasAnswerKey = !!answerKeyFor(puzzle);
+  const cellsLeft = openCellsRemaining(puzzle, placements, notes);
+  const answerBoard = `${activeCaseId}|${answerSignature(puzzle, placements)}|${Object.entries(notes).map(([key, note]) => `${key}:${note.type}`).sort().join(',')}`;
+  const answerResult = checkedAnswer?.board === answerBoard ? checkedAnswer.outcome : null;
+  async function runAnswerCheck() {
+    const board = answerBoard;
+    setCheckedAnswer({ board, outcome: await checkAnswer(puzzle, placements) ? 'correct' : 'wrong' });
+  }
+  function setOutlawMark(id: string, mark: 'outlaw' | 'cleared' | '') {
+    if (viewPoint || puzzle.suspects.some((suspect) => suspect.id === id && suspect.isVictim)) return;
+    setBranchWorkspace((current) => changeDeduction(current, (state) => {
+      const marks = { ...state.outlawMarks };
+      if (mark) marks[id] = mark;
+      else delete marks[id];
+      return { ...state, outlawMarks: marks };
+    }));
+  }
   function suspectLetter(id: string): string {
     return letterForSuspect(puzzle.suspects, id);
   }
@@ -311,6 +343,8 @@ export default function App() {
     if (floor && !kindById.get(floor.kindId)?.canOccupy) return;
     if (suspectId && confirmed) {
       setBranchWorkspace((current) => changeDeduction(current, (state) => {
+        const note = state.notes[key];
+        if (note?.type === 'candidates' && note.only && !note.suspectIds.includes(suspectId)) return state;
         state.placements = state.placements.some((item) => item.suspectId === suspectId && item.cell === key)
           ? state.placements.filter((item) => item.cell !== key)
           : [...state.placements.filter((item) => item.suspectId !== suspectId && item.cell !== key), { suspectId, cell: key }];
@@ -321,21 +355,18 @@ export default function App() {
     }
     if (suspectId) {
       setBranchWorkspace((current) => changeDeduction(current, (state) => {
+        const currentNote = state.notes[key];
+        if (currentNote?.type === 'candidates' && currentNote.only && !currentNote.suspectIds.includes(suspectId)) return state;
         state.placements = state.placements.filter((item) => item.cell !== key);
-        const existing = state.notes[key]?.type === 'candidates' ? state.notes[key].suspectIds : [];
+        const existing = currentNote?.type === 'candidates' ? currentNote.suspectIds : [];
         const suspectIds = existing.includes(suspectId) ? existing.filter((id) => id !== suspectId) : [...existing, suspectId];
-        if (suspectIds.length) state.notes[key] = { type: 'candidates', suspectIds };
+        const occupied = currentNote?.type === 'occupied' || (currentNote?.type === 'candidates' && currentNote.occupied);
+        if (suspectIds.length) state.notes[key] = { type: 'candidates', suspectIds, ...(currentNote?.type === 'candidates' && currentNote.only ? { only: true } : {}), ...(occupied ? { occupied: true } : {}) };
+        else if (occupied) state.notes[key] = { type: 'occupied' };
         else delete state.notes[key];
         return state;
       }));
-      return;
     }
-    if (!noteTool) return;
-    setBranchWorkspace((current) => changeDeduction(current, (state) => {
-      state.placements = state.placements.filter((item) => item.cell !== key);
-      delete state.notes[key];
-      return state;
-    }));
   }
 
   function toggleX(key: Cell) {
@@ -346,6 +377,24 @@ export default function App() {
       state.placements = state.placements.filter((item) => item.cell !== key);
       if (state.notes[key]?.type === 'empty') delete state.notes[key];
       else state.notes[key] = { type: 'empty' };
+      return state;
+    }));
+  }
+
+  function toggleOccupiedOrOnly(key: Cell) {
+    if (!playable.has(key)) return;
+    const floor = floorObjectsByCell.get(key);
+    if (floor && !kindById.get(floor.kindId)?.canOccupy) return;
+    setBranchWorkspace((current) => changeDeduction(current, (state) => {
+      if (state.placements.some((item) => item.cell === key)) return state;
+      const note = state.notes[key];
+      if (note?.type === 'candidates') {
+        if (note.suspectIds.length !== 1) return state;
+        state.notes[key] = { ...note, only: !note.only };
+      } else if (!note || note.type === 'occupied') {
+        if (note?.type === 'occupied') delete state.notes[key];
+        else state.notes[key] = { type: 'occupied' };
+      }
       return state;
     }));
   }
@@ -414,6 +463,8 @@ export default function App() {
     } else if (event.key === 'Escape' && personChoices) {
       event.preventDefault();
       setPersonChoices(null);
+    } else if (!playable.has(key) || (floorObjectsByCell.has(key) && !kindById.get(floorObjectsByCell.get(key)!.kindId)?.canOccupy)) {
+      if (event.key === 'Backspace' || event.key === 'Delete' || event.key.length === 1) event.preventDefault();
     } else if (personChoices?.cell === key && /^[1-9]$/.test(event.key) && personChoices.ids[Number(event.key) - 1]) {
       event.preventDefault();
       choosePerson(key, personChoices.ids[Number(event.key) - 1], personChoices.confirmed);
@@ -425,6 +476,10 @@ export default function App() {
       event.preventDefault();
       setPersonChoices(null);
       toggleX(key);
+    } else if (!event.repeat && event.key.toLowerCase() === 'o') {
+      event.preventDefault();
+      setPersonChoices(null);
+      toggleOccupiedOrOnly(key);
     } else if (!event.repeat && event.key.length === 1 && typePerson(key, event.key)) {
       event.preventDefault();
     }
@@ -484,6 +539,8 @@ export default function App() {
           playable: puzzle.playable.filter((item) => item !== key),
           rooms: puzzle.rooms.map((room) => ({ ...room, cells: room.cells.filter((item) => item !== key) })),
           objects: puzzle.objects.filter((object) => !objectCells(puzzle, object).includes(key)),
+          cellMarkers: puzzle.cellMarkers.filter((marker) => marker.cell !== key),
+          vertexObjects: puzzle.vertexObjects.filter((object) => { const [row, col] = coordinates(object.vertex); return ![cell(row - 1, col - 1), cell(row - 1, col), cell(row, col - 1), cell(row, col)].includes(key); }),
           walls: puzzle.walls.filter((wall) => wall.from !== key && wall.to !== key),
         });
       } else {
@@ -497,11 +554,14 @@ export default function App() {
       return;
     }
     if (!playable.has(key)) return;
-    if (tool === 'room') {
+    if (tool === 'marker') {
+      updatePuzzle({ ...puzzle, cellMarkers: [...puzzle.cellMarkers.filter((marker) => marker.cell !== key), ...(!puzzle.cellMarkers.some((marker) => marker.cell === key && marker.kind === selectedMarker) ? [{ cell: key, kind: selectedMarker }] : [])] });
+    } else if (tool === 'room') {
       setPuzzle((current) => assignCellToRoom(current, key, selectedRoom));
       setNotice('');
     } else if (tool === 'erase') {
-      updatePuzzle({ ...puzzle, objects: puzzle.objects.filter((object) => !objectCells(puzzle, object).includes(key)) });
+      const topObject = floorObjectsByCell.get(key);
+      updatePuzzle({ ...puzzle, objects: puzzle.objects.filter((object) => object.id !== topObject?.id) });
     } else if (tool === 'object') {
       if (kindById.get(selectedKind)?.onWall) return;
       paintedCells.current.clear();
@@ -540,7 +600,7 @@ export default function App() {
     const id = crypto.randomUUID();
     updatePuzzle({
       ...puzzle,
-      suspects: [...puzzle.suspects, { id, name: `Person ${puzzle.suspects.length + 1}`, clue: '', isVictim: false }],
+      suspects: [...puzzle.suspects, { id, name: `Person ${puzzle.suspects.length + 1}`, clue: '', tasks: [], isVictim: false }],
     });
   }
 
@@ -552,7 +612,7 @@ export default function App() {
     const id = crypto.randomUUID();
     updatePuzzle({
       ...puzzle,
-      objectKinds: [...puzzle.objectKinds, { id, name: 'Custom object', canOccupy: false, onWall: false, outsideOnly: false, art: 'custom' }],
+      objectKinds: [...puzzle.objectKinds, { id, name: 'Custom object', canOccupy: false, canShareCell: false, onWall: false, outsideOnly: false, art: 'custom' }],
     });
     setSelectedKind(id);
     setTool('object');
@@ -567,7 +627,7 @@ export default function App() {
     if (selectedKind === id) setSelectedKind(puzzle.objectKinds.find((kind) => kind.id !== id)?.id ?? '');
   }
 
-  function setRule(key: keyof Puzzle['rules'], raw: string) {
+  function setRule(key: 'emptyRows' | 'emptyCols' | 'emptyRooms', raw: string) {
     const rules = { ...puzzle.rules };
     if (raw === '') delete rules[key];
     else rules[key] = normalizeRuleCount(Number(raw));
@@ -605,6 +665,7 @@ export default function App() {
       setPersonChoices(null);
       setMode('edit');
       setEditorTab('setup');
+      setTool('outline');
       setNotice(problems.length ? `Case imported with ${problems.length} item${problems.length === 1 ? '' : 's'} to correct.` : replacingCurrent ? 'Case updated from JSON.' : 'Case imported.');
     } catch {
       setNotice('Could not read that puzzle JSON file.');
@@ -620,12 +681,15 @@ export default function App() {
     setViewPointId(null);
     setConsideredSuspectIds([]);
     setScratchNotes('');
+    setActiveClueIndex(0);
+    setHighlight(null);
     setSelectedRoom(next.rooms[0].id);
     setSelectedKind(next.objectKinds[0].id);
     setActiveNoteCell(null);
     setPersonChoices(null);
     setMode('edit');
     setEditorTab('setup');
+    setTool('outline');
     setNotice('New case ready.');
   }
 
@@ -636,6 +700,8 @@ export default function App() {
     setViewPointId(null);
     setConsideredSuspectIds(saved.consideredSuspectIds);
     setScratchNotes(saved.scratchNotes);
+    setActiveClueIndex(0);
+    setHighlight(null);
     setSelectedRoom(saved.puzzle.rooms[0]?.id ?? '');
     setSelectedKind(saved.puzzle.objectKinds[0]?.id ?? '');
     setActiveNoteCell(null);
@@ -643,11 +709,12 @@ export default function App() {
     setOverlayPinned(false);
     setOverlayHeld(false);
     setMode(saved.lastMode);
+    setEditorTab('setup');
+    setTool('outline');
     setNotice('');
   }
 
   function deleteCase(saved: SavedCase) {
-    if (!window.confirm(`Delete “${saved.puzzle.title || 'Untitled case'}” and its saved notes? This cannot be undone.`)) return;
     if (saved.puzzle.id === collegeDormitoryJson.id) {
       try {
         const hidden = JSON.parse(localStorage.getItem(HIDDEN_BUNDLED_CASES_KEY) ?? '[]');
@@ -655,6 +722,7 @@ export default function App() {
       } catch { setSaveFailed(true); }
     }
     setCases((current) => current.filter((item) => item.puzzle.id !== saved.puzzle.id));
+    setDeleteConfirmId(null);
     setNotice(`Deleted ${saved.puzzle.title || 'Untitled case'}.`);
   }
 
@@ -666,17 +734,17 @@ export default function App() {
     <div className="app-shell">
       <header className="topbar">
         <button type="button" className="brand brand-button" onClick={() => { setActiveCaseId(null); setNotice(''); }} aria-label="Go to cases"><span className="brand-mark">M</span><span>Murdoku <strong>Companion</strong></span></button>
-        <div className="save-indicator"><span aria-hidden="true" /> {saveFailed ? 'Could not save on this device — export your case' : 'Saved on this device'}</div>
+        <div className="topbar-actions"><button type="button" className="theme-toggle" onClick={() => setDarkTheme((current) => !current)} aria-label={darkTheme ? 'Use light theme' : 'Use dark theme'} aria-pressed={darkTheme}>{darkTheme ? '☀ Light' : '☾ Dark'}</button><div className="save-indicator"><span aria-hidden="true" /> {saveFailed ? 'Could not save on this device — export your case' : 'Saved on this device'}</div></div>
       </header>
 
       <main className="main-layout">
         {activeCaseId === null ? <section className="home-page" aria-label="Your cases">
           <div className="home-heading"><div><p className="eyebrow">CASE LIBRARY</p><h1>Your cases</h1><p className="subtitle">Create a scene or pick up where you left off.</p></div><div className="home-actions"><button type="button" className="primary-button" onClick={newCase}>+ New case</button><label className="file-button">Import JSON<input type="file" accept="application/json,.json" onChange={(event) => { void importPuzzle(event.target.files?.[0]); event.target.value = ''; }} /></label></div></div>
           {notice && <p className="notice" role="status">{notice}</p>}
-          {cases.length ? <div className="case-list">{cases.map((saved) => <article className="case-card" key={saved.puzzle.id}>
+          {cases.length ? <><div className="case-sort"><label htmlFor="case-sort">Sort cases</label><select id="case-sort" value={caseSort} onChange={(event) => setCaseSort(event.target.value as CaseSort)}><option value="recent">Recently worked</option><option value="oldest">Oldest worked</option><option value="title-asc">Title A–Z</option><option value="title-desc">Title Z–A</option></select></div><div className="case-list">{sortedCases.map((saved) => <article className="case-card" key={saved.puzzle.id}>
             <div><p className="eyebrow">{saved.puzzle.rows} × {saved.puzzle.cols} MAP · {saved.puzzle.suspects.length} PEOPLE</p><h2>{saved.puzzle.title.trim() || 'Untitled case'}</h2><p>{activeHypothesis(saved.branchWorkspace).present.placements.length} confirmed · Last worked on {new Date(saved.updatedAt).toLocaleDateString()}</p></div>
-            <div className="case-card-actions"><button type="button" className="primary-button" onClick={() => openCase(saved)}>Continue →</button><button type="button" className="case-delete" onClick={() => deleteCase(saved)} aria-label={`Delete ${saved.puzzle.title || 'Untitled case'}`}>Delete</button></div>
-          </article>)}</div> : <div className="empty-library"><h2>No cases yet</h2><p>Start by drawing your first map. It will appear here whenever you return.</p><button type="button" className="primary-button" onClick={newCase}>Create a case</button></div>}
+            <div className="case-card-actions"><button type="button" className="primary-button" onClick={() => openCase(saved)}>Continue →</button>{deleteConfirmId === saved.puzzle.id ? <div className="case-delete-confirm" role="group" aria-label={`Delete ${saved.puzzle.title || 'Untitled case'} and its saved notes?`}><span>Delete case and notes?</span><button type="button" className="case-delete" onClick={() => deleteCase(saved)}>Yes, delete</button><button type="button" onClick={() => setDeleteConfirmId(null)}>Cancel</button></div> : <button type="button" className="case-delete" onClick={() => setDeleteConfirmId(saved.puzzle.id)} aria-label={`Delete ${saved.puzzle.title || 'Untitled case'}`}>Delete</button>}</div>
+          </article>)}</div></> : <div className="empty-library"><h2>No cases yet</h2><p>Start by drawing your first map. It will appear here whenever you return.</p><button type="button" className="primary-button" onClick={newCase}>Create a case</button></div>}
         </section> : <>
         <div className="page-heading">
           <div>
@@ -702,11 +770,6 @@ export default function App() {
               <div><p className="eyebrow">CASE MAP</p><h2>{puzzle.title}</h2></div>
               <span className="dimension-badge">{puzzle.rows} × {puzzle.cols}</span>
             </div>
-            {mode === 'edit' && <div className="tool-row" role="group" aria-label="Map tool">
-              {([
-                ['outline', 'Outline'], ['room', 'Room'], ['object', 'Object'], ['erase', 'Erase object'],
-              ] as const).map(([value, label]) => <button key={value} type="button" className={tool === value ? 'selected' : ''} onClick={() => setTool(value)}>{label}</button>)}
-            </div>}
             <div className="board-scroll">
               <div
                 ref={boardRef}
@@ -717,6 +780,7 @@ export default function App() {
                 onPointerUp={endPaintStroke}
                 onPointerCancel={endPaintStroke}
               >
+                <ShipLayer puzzle={puzzle} />
                 {Array.from({ length: puzzle.rows * puzzle.cols }, (_, index) => {
                   const row = Math.floor(index / puzzle.cols);
                   const col = index % puzzle.cols;
@@ -725,6 +789,12 @@ export default function App() {
                   const roomIndex = roomByCell.get(key);
                   const room = roomIndex === undefined ? undefined : puzzle.rooms[roomIndex];
                   const floorObject = floorObjectsByCell.get(key);
+                  const sharedObject = sharedObjectsByCell.get(key);
+                  const sharedKind = sharedObject && kindById.get(sharedObject.kindId);
+                  const sharedConnections = sharedObject && (['N', 'E', 'S', 'W'] as const).filter((side) => {
+                    const adjacent = side === 'N' ? cell(row - 1, col) : side === 'S' ? cell(row + 1, col) : side === 'E' ? cell(row, col + 1) : cell(row, col - 1);
+                    return sharedObjectsByCell.get(adjacent)?.kindId === sharedObject.kindId && roomByCell.get(adjacent) === roomIndex;
+                  });
                   const floorKind = floorObject && kindById.get(floorObject.kindId);
                   const bedCells = floorObject && floorKind?.art === 'bed' ? objectCells(puzzle, floorObject) : [];
                   const bedPart = bedCells.length === 2 ? (
@@ -744,27 +814,29 @@ export default function App() {
                     right: col === puzzle.cols - 1 || !playable.has(cell(row, col + 1)),
                   } : null;
                   const tileStyle = isPlayable && roomIndex !== undefined ? {
-                    backgroundColor: ROOM_COLORS[roomIndex % ROOM_COLORS.length],
+                    backgroundColor: room?.terrain === 'water' || puzzle.ships.some((ship) => ship.cells.includes(key)) ? 'transparent' : ROOM_COLORS[roomIndex % ROOM_COLORS.length],
                   } : undefined;
                   return <div
                     key={key}
                     data-cell={key}
-                    className={`cell ${isPlayable ? '' : 'outside'} ${selected ? 'room-selected' : ''} ${floorKind?.art === 'table' || floorKind?.art === 'carpet' || floorKind?.art === 'bed' ? 'tile-board-cell' : ''} ${bedPart === 'first' ? 'bed-anchor' : ''}`}
-                    role={mode === 'edit' ? 'button' : undefined}
-                    tabIndex={mode === 'edit' ? 0 : undefined}
+                    className={`cell ${isPlayable ? '' : 'outside'} ${puzzle.ships.some((ship) => ship.cells.includes(key)) ? 'ship-cell' : ''} ${selected ? 'room-selected' : ''} ${floorKind?.art === 'table' || floorKind?.art === 'carpet' || floorKind?.art === 'bed' || sharedKind?.art === 'carpet' ? 'tile-board-cell' : ''} ${bedPart === 'first' ? 'bed-anchor' : ''}`}
+                    role={mode === 'edit' && tool !== 'none' ? 'button' : undefined}
+                    tabIndex={mode === 'edit' && tool !== 'none' ? 0 : undefined}
                     style={tileStyle}
                     onClick={(event) => { if (mode === 'edit' && (tool === 'room' || tool === 'object') && event.detail > 0) return; handleCell(key); }}
-                    aria-label={`Row ${row + 1}, column ${col + 1}${!isPlayable ? ', outside map' : ''}${room ? `, ${room.name}` : ''}${floorKind ? `, ${floorKind.name}` : ''}${wallObjects.length ? `, ${wallObjects.map((object) => `${kindById.get(object.kindId)?.name ?? 'Object'} on ${object.side} wall`).join(', ')}` : ''}`}
+                    aria-label={`Row ${row + 1}, column ${col + 1}${!isPlayable ? ', outside map' : ''}${room ? `, ${room.name}` : ''}${sharedKind && sharedObject !== floorObject ? `, ${sharedKind.name}` : ''}${floorKind ? `, ${floorKind.name}` : ''}${wallObjects.length ? `, ${wallObjects.map((object) => `${kindById.get(object.kindId)?.name ?? 'Object'} on ${object.side} wall`).join(', ')}` : ''}`}
                     aria-pressed={mode === 'edit' && tool === 'room' ? selected : undefined}
                     onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); handleCell(key); } }}
                   >
                     {isPlayable && <>
-                      {roomWalls?.top && <span className="room-wall room-wall-top" aria-hidden="true" />}
-                      {roomWalls?.left && <span className="room-wall room-wall-left" aria-hidden="true" />}
-                      {roomWalls?.bottom && <span className="room-wall room-wall-bottom" aria-hidden="true" />}
-                      {roomWalls?.right && <span className="room-wall room-wall-right" aria-hidden="true" />}
-                      {room && roomLabels.has(key) && <span className={`cell-room label-${roomLabels.get(key)?.edge}`} style={{ left: roomLabels.get(key)?.left, fontSize: roomLabels.get(key)?.fontSize }}>{room.name}</span>}
-                      {floorKind && <span className={`cell-object ${floorKind.art === 'table' || floorKind.art === 'carpet' || floorKind.art === 'bed' ? 'tile-cell-object' : ''}`} title={floorKind.name}><ObjectMark kind={floorKind} connections={connections} bedPart={bedPart} bedAxis={bedAxis} bedReverse={floorObject?.bedDirection === 'W' || floorObject?.bedDirection === 'N'} /></span>}
+                      {puzzle.cellMarkers.filter((marker) => marker.cell === key).map((marker) => { const definition = MARKERS.find((item) => item.kind === marker.kind); const isGlyph = marker.kind === 'anubis' || marker.kind === 'ra'; return definition && <span key={marker.kind} className="special-cell-marker" style={{ borderColor: definition.color }} title={definition.label}><span className={isGlyph ? 'glyph-badge' : undefined} style={isGlyph ? undefined : { backgroundColor: definition.color }}>{isGlyph ? <img src={`/markers/${marker.kind}.svg`} alt="" /> : definition.symbol}</span></span>; })}
+                      {roomWalls?.top && <span className="room-wall room-wall-top" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}
+                      {roomWalls?.left && <span className="room-wall room-wall-left" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}
+                      {roomWalls?.bottom && <span className="room-wall room-wall-bottom" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}
+                      {roomWalls?.right && <span className="room-wall room-wall-right" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}
+                      {room && roomLabels.has(key) && <span className={`cell-room label-${roomLabels.get(key)?.edge}`} style={{ left: roomLabels.get(key)?.left, fontSize: roomLabels.get(key)?.fontSize }}>{room.areaKind === 'noble' ? '♛ ' : ''}{room.name}</span>}
+                      {sharedKind && sharedObject !== floorObject && <span className="cell-object tile-cell-object shared-cell-object" title={sharedKind.name}><ObjectMark kind={sharedKind} connections={sharedConnections} /></span>}
+                      {floorKind && floorKind.art !== 'table' && <span className={`cell-object ${floorKind.art === 'carpet' || floorKind.art === 'bed' ? 'tile-cell-object' : ''}`} title={floorKind.name}><ObjectMark kind={floorKind} connections={connections} bedPart={bedPart} bedAxis={bedAxis} bedReverse={floorObject?.bedDirection === 'W' || floorObject?.bedDirection === 'N'} /></span>}
                       {wallObjects.map((object) => {
                         const wallKind = kindById.get(object.kindId);
                         return wallKind && <ObjectMark key={object.id} kind={wallKind} className={`wall-object wall-${object.side?.toLowerCase()}`} />;
@@ -783,51 +855,53 @@ export default function App() {
                     </>}
                   </div>;
                 })}
+                <TableLayer shapes={tables} rows={puzzle.rows} cols={puzzle.cols} className="board-table-layer" />
+                {puzzle.vertexObjects.map((object) => { const [row, col] = coordinates(object.vertex); return <span key={object.id} className="vertex-object" style={{ top: `${row / puzzle.rows * 100}%`, left: `${col / puzzle.cols * 100}%` }} title="Cat beside four cells"><img src="/objects/egypt-cat.png" alt="" /></span>; })}
+                {mode === 'edit' && tool === 'cat' && Array.from({ length: (puzzle.rows - 1) * (puzzle.cols - 1) }, (_, index) => { const row = Math.floor(index / (puzzle.cols - 1)) + 1; const col = index % (puzzle.cols - 1) + 1; const vertex = cell(row, col); const neighbors = [cell(row - 1, col - 1), cell(row - 1, col), cell(row, col - 1), vertex]; if (neighbors.some((neighbor) => !playable.has(neighbor))) return null; return <button key={vertex} type="button" className="vertex-target" style={{ top: `${row / puzzle.rows * 100}%`, left: `${col / puzzle.cols * 100}%` }} aria-label={`${puzzle.vertexObjects.some((object) => object.vertex === vertex) ? 'Remove' : 'Place'} cat at intersection of row ${row} and ${row + 1}, columns ${col} and ${col + 1}`} onClick={() => updatePuzzle({ ...puzzle, vertexObjects: puzzle.vertexObjects.some((object) => object.vertex === vertex) ? puzzle.vertexObjects.filter((object) => object.vertex !== vertex) : [...puzzle.vertexObjects, { id: crypto.randomUUID(), kind: 'cat', vertex }] })} />; })}
               </div>
             </div>
             <div className="board-footer">
               <span>{puzzle.playable.length} playable cells · {puzzle.rooms.length} rooms</span>
-              <span>{mode === 'edit' ? (tool === 'object' && kindById.get(selectedKind)?.onWall ? 'Click a highlighted wall edge' : tool === 'room' || tool === 'object' ? 'Tap or drag to paint' : 'Tap cells to apply the selected tool') : 'Illustrated reference map'}</span>
+              <span>{mode === 'edit' ? (tool === 'object' && kindById.get(selectedKind)?.onWall ? 'Click a highlighted wall edge' : tool === 'room' || tool === 'object' ? 'Tap or drag to paint' : tool === 'erase' ? 'Tap an object to remove it' : tool === 'outline' ? 'Tap cells to add or remove them' : 'Select Setup, Rooms, or Furniture to edit the map') : 'Illustrated reference map'}</span>
             </div>
             {mode === 'play' && <section className="deduction-panel" aria-label="Deduction grid">
               <div className="deduction-heading"><div><p className="eyebrow">DEDUCTION GRID</p><h2>Your notes</h2></div><div className="diagram-heading-actions"><button type="button" className="diagram-map-toggle" aria-pressed={overlayPinned} onClick={() => setOverlayPinned((current) => !current)}>{overlayPinned ? 'Hide map' : 'Show map'}</button><span className="dimension-badge">{placements.length} confirmed</span></div></div>
+              {answerResult === 'correct' && <div className="answer-celebration" role="dialog" aria-modal="true" aria-label="Case solved" onClick={() => setCheckedAnswer(null)} onKeyDown={(event) => { if (event.key === 'Escape') setCheckedAnswer(null); }}>
+                <div className="confetti" aria-hidden="true">{CONFETTI.map((piece, index) => <span key={index} style={{ left: `${piece.left}%`, background: piece.color, animationDelay: `${piece.delay}s`, animationDuration: `${piece.duration}s`, ['--drift' as string]: `${piece.drift}px` }} />)}</div>
+                <div className="answer-celebration-card" onClick={(event) => event.stopPropagation()}><span className="answer-badge" aria-hidden="true">✓</span><h2>Case closed!</h2><p>Every cell is right{murdererId ? `. ${puzzle.suspects.find((suspect) => suspect.id === murdererId)?.name} did it.` : '.'}</p><button type="button" className="primary-button" autoFocus onClick={() => setCheckedAnswer(null)}>Back to the board</button></div>
+              </div>}
               <div className="branch-panel" aria-label="History">
-                <div className="branch-heading"><strong>History</strong><span>Newest at top · Start at bottom</span></div>
-                <div className="history-graph" role="list" aria-label="Deduction history"><div className="history-track"><svg className="history-lines" aria-hidden="true" width="100%" height={historyHeight}><g fill="none" stroke="#a9beb2" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{historyLines.map((path) => <path key={path} d={path} />)}</g></svg>{history.map((entry) => {
-                  const lane = entry.kind === 'point' ? historyLane(entry.point, historyPointsById, branchWorkspace.branches) : Math.max(0, branchWorkspace.branches.findIndex((branch) => branch.id === entry.branchId));
-                  if (entry.kind === 'fold') return <div className="history-row history-fold" role="listitem" key={entry.id} style={{ '--lane-offset': `${lane * 23}px` } as CSSProperties}><span className="history-rail" aria-hidden="true" /><button type="button" aria-expanded={entry.expanded} onClick={() => setExpandedHistory((current) => entry.expanded ? current.filter((id) => id !== entry.id) : [...current, entry.id])}>{entry.expanded ? 'Show fewer points' : `Show ${entry.count} earlier points`}</button></div>;
-                  const point = entry.point;
+                <div className="branch-heading"><strong>History</strong><span>{viewPoint ? 'Previewing a saved point' : `Editing ${activeBranch.name}`} · current branch expanded</span></div>
+                <div className="history-graph" role="list" aria-label="Branch history"><div className="history-track">{[...branchTimeline].reverse().map((point) => {
                   const person = puzzle.suspects.find((suspect) => suspect.id === point.suspectId);
-                  const label = point.kind === 'start' ? 'Start · empty board' : point.kind === 'confirmed' ? person?.name ?? 'Person confirmed' : point.kind === 'branch' ? 'Branch point' : point.name || 'Checkpoint';
-                  const parentBranch = point.parentId && historyPointsById.get(point.parentId)?.kind === 'branch' ? historyPointsById.get(point.parentId) : undefined;
-                  const tip = branchWorkspace.branches.some((branch) => branch.headPointId === point.id);
-                  return <div className={`history-row ${viewPointId === point.id ? 'viewing' : ''} ${!viewPoint && activeBranch.headPointId === point.id ? 'current' : ''}`} role="listitem" key={point.id} style={{ '--lane-offset': `${lane * 23}px` } as CSSProperties}><span className={`history-rail ${point.kind}`} aria-hidden="true" /><button type="button" onClick={() => { setViewPointId(point.id); setActiveNoteCell(null); setPersonChoices(null); }}><span className="history-title"><strong>{label}</strong>{parentBranch && <span className="history-branch-tag">{parentBranch.name}</span>}</span><small>{point.kind === 'start' ? 'Beginning' : tip ? 'Branch tip' : point.kind === 'confirmed' ? 'Confirmed' : point.kind === 'branch' ? 'Fork' : 'Checkpoint'}{!viewPoint && activeBranch.headPointId === point.id ? ' · current' : ''}</small></button></div>;
+                  const label = point.kind === 'start' ? 'Start · empty board' : point.kind === 'confirmed' ? person?.name ?? 'Person confirmed' : point.kind === 'branch' ? 'Fork' : point.name || 'Checkpoint';
+                  const branchName = branchWorkspace.branches.find((branch) => branch.id === point.branchId)?.name ?? (point.kind === 'branch' ? point.name : undefined);
+                  const attached = otherBranches.filter((item) => item.sharedId === point.id);
+                  return <div className="history-group" key={point.id}><div className={`history-row ${viewPointId === point.id ? 'viewing' : ''} ${!viewPoint && activeBranch.headPointId === point.id ? 'current' : ''}`} role="listitem"><span className={`history-rail ${point.kind}`} aria-hidden="true" /><button type="button" onClick={() => { setViewPointId(point.id); setActiveNoteCell(null); setPersonChoices(null); }}><span className="history-title"><strong>{label}</strong>{point.kind === 'branch' && branchName && <span className="history-branch-tag">{branchName}</span>}</span><small>{point.kind === 'start' ? 'Beginning' : activeBranch.headPointId === point.id ? 'Tip' : point.kind === 'confirmed' ? 'Confirmed' : point.kind === 'branch' ? 'Fork' : 'Checkpoint'}{!viewPoint && activeBranch.headPointId === point.id ? ' · editing' : ''}</small></button></div>{attached.map(({ branch, fork, tip, parentBranchName }) => <div className="history-side-branch" key={branch.id}><span className="history-side-line" aria-hidden="true" /><div className="history-side-detail"><span className="history-side-name">{branch.name}{parentBranchName && parentBranchName !== activeBranch.name ? ` · from ${parentBranchName}` : ''}</span>{fork.id !== tip.id && <button type="button" className={viewPointId === fork.id ? 'viewing' : ''} onClick={() => { setViewPointId(fork.id); setActiveNoteCell(null); setPersonChoices(null); }}>Fork point</button>}<button type="button" className={viewPointId === tip.id ? 'viewing' : ''} onClick={() => { setViewPointId(tip.id); setActiveNoteCell(null); setPersonChoices(null); }}>Latest · {tip.kind === 'confirmed' ? puzzle.suspects.find((suspect) => suspect.id === tip.suspectId)?.name ?? 'confirmed' : tip.kind === 'checkpoint' ? tip.name ?? 'checkpoint' : tip.kind === 'start' ? 'start' : 'fork'}</button></div></div>)}</div>;
                 })}</div></div>
-                {viewPoint ? <div className="history-preview"><p>Viewing {viewPoint.kind === 'confirmed' ? puzzle.suspects.find((suspect) => suspect.id === viewPoint.suspectId)?.name ?? 'confirmation' : viewPoint.kind === 'branch' ? 'branch point' : viewPoint.name ?? 'Start'} · read-only</p><div className="branch-actions">{viewedTip && <button type="button" onClick={() => { setBranchWorkspace((current) => continueFromPoint(current, viewPoint.id)); setViewPointId(null); }}>Continue on {viewedTip.name}</button>}<button type="button" onClick={() => { setBranchWorkspace((current) => createHypothesis(current, viewPoint.consideredSuspectIds ?? consideredSuspectIds, viewPoint.id)); if (viewPoint.consideredSuspectIds) setConsideredSuspectIds([...viewPoint.consideredSuspectIds]); setViewPointId(null); }}>Branch from here</button><button type="button" onClick={() => setViewPointId(null)}>Cancel preview</button></div></div> : <p className="history-preview">Select a point to inspect it or switch branches.</p>}
+                {viewPoint ? <div className="history-preview"><p>Previewing {viewPoint.kind === 'confirmed' ? puzzle.suspects.find((suspect) => suspect.id === viewPoint.suspectId)?.name ?? 'confirmation' : viewPoint.kind === 'branch' ? 'fork' : viewPoint.name ?? 'Start'} · read-only. Your current branch is unchanged.</p>{sameBoardBranches.length > 0 && <p>This board also appears at the tip of {sameBoardBranches.map((branch) => branch.name).join(', ')}.</p>}<div className="branch-actions">{viewedTip && <button type="button" onClick={() => { setBranchWorkspace((current) => continueFromPoint(current, viewPoint.id)); setViewPointId(null); }}>Continue editing {viewedTip.name}</button>}<button type="button" onClick={() => { setBranchWorkspace((current) => createHypothesis(current, viewPoint.consideredSuspectIds ?? consideredSuspectIds, viewPoint.id)); if (viewPoint.consideredSuspectIds) setConsideredSuspectIds([...viewPoint.consideredSuspectIds]); setViewPointId(null); }}>Create a new branch from here</button><button type="button" onClick={() => { setViewPointId(null); }}>Return to current branch</button></div></div> : <p className="history-preview">Click any point to preview its saved diagram. Continue editing at a branch tip, or start a new branch from an earlier point.</p>}
                 {!viewPoint && <><div className="checkpoint-actions"><input aria-label="Checkpoint name" placeholder="Checkpoint name (optional)" value={checkpointName} onChange={(event) => setCheckpointName(event.target.value)} /><button type="button" onClick={() => { setBranchWorkspace((current) => saveCheckpoint(current, consideredSuspectIds, checkpointName)); setCheckpointName(''); }}>Save checkpoint</button></div>
                   {activeBranch.id !== 'main' && <label className="branch-name">Branch name<input aria-label="Branch name" value={activeBranch.name} onChange={(event) => setBranchWorkspace((current) => renameHypothesis(current, activeBranch.id, event.target.value))} /></label>}
                   {activeBranch.id !== 'main' && <div className="branch-actions branch-outcomes"><button type="button" onClick={() => { setBranchWorkspace(discardHypothesis); setViewPointId(null); }}>Discard branch</button></div>}
                   <div className="history-actions"><button type="button" disabled={!activeBranch.undo.length} onClick={() => setBranchWorkspace(undoDeduction)}>↶ Undo</button><button type="button" disabled={!activeBranch.redo.length} onClick={() => setBranchWorkspace(redoDeduction)}>↷ Redo</button><button type="button" onClick={() => setBranchWorkspace((current) => changeDeduction(current, () => ({ placements: [], notes: {} })))}>Reset notes</button></div></>}
               </div>
-              <p className="hint">Click a cell, then type a lowercase initial to pencil a person or uppercase to confirm them. Press X to mark it empty or Backspace to clear it. Hold Shift to see the map beneath your notes. Use arrow keys to move between cells.</p>
-              {!viewPoint && <div className="note-tools" role="group" aria-label="Deduction mark">
-                <button type="button" className={noteTool === 'erase' ? 'selected' : ''} onClick={() => {
-                  setNoteTool((current) => current === 'erase' ? null : 'erase');
-                  setPersonChoices(null);
-                  if (activeNoteCell) document.getElementById(`deduction-${activeNoteCell}`)?.focus();
-                }}>Erase</button>
+              <p className="hint">Click a cell, then type a lowercase initial to pencil a person or uppercase to confirm them. Press O to mark an unmarked cell occupied or mark its sole pencil as Only. Press X to mark it empty or Backspace to clear it. Hold Shift to see the map beneath your notes. Use arrow keys to move between cells.</p>
+              {!viewPoint && hasAnswerKey && <div className="note-tools" role="group" aria-label="Answer check">
+                <button type="button" className={`check-answer-button ${answerResult === 'wrong' ? 'wrong' : ''}`} disabled={cellsLeft > 0} title={cellsLeft > 0 ? 'Fill every open cell with a person or an X to check your answer.' : 'Check whether every cell is right.'} onClick={() => void runAnswerCheck()}>{cellsLeft > 0 ? `Check answer · ${cellsLeft} left` : 'Check answer'}</button>
               </div>}
+              {!viewPoint && answerResult === 'wrong' && <p className="answer-wrong" role="status">Not quite. At least one cell is wrong.</p>}
               {!viewPoint && personChoices && <div className="person-choices" role="group" aria-label="Choose person for repeated initial"><span>Which person?</span>{personChoices.ids.map((id, index) => {
                 const person = puzzle.suspects.find((suspect) => suspect.id === id);
                 return person && <button key={id} type="button" onClick={() => choosePerson(personChoices.cell, id, personChoices.confirmed)}>{index < 9 ? `${index + 1} · ` : ''}{personChoices.confirmed ? suspectLetter(id) : suspectLetter(id).toLowerCase()} {person.name}</button>;
               })}<span className="choice-hint">Press a number or click a name.</span></div>}
-              {!viewPoint && selectedPlacement && <div className="line-actions"><span>{suspectLetter(selectedPlacement.suspectId)} confirmed at row {coordinates(selectedPlacement.cell)[0] + 1}, column {coordinates(selectedPlacement.cell)[1] + 1}</span><button type="button" onClick={() => setBranchWorkspace((current) => removeConfirmedCandidate(current, selectedPlacement.suspectId, selectedPlacement.cell))}>Clear other {suspectLetter(selectedPlacement.suspectId)} pencils</button><button type="button" onClick={() => setBranchWorkspace((current) => fillLineWithXs(current, puzzle, selectedPlacement.cell, 'row'))}>Fill row Xs</button><button type="button" onClick={() => setBranchWorkspace((current) => fillLineWithXs(current, puzzle, selectedPlacement.cell, 'column'))}>Fill column Xs</button></div>}
-              <div className="deduction-content"><div className="deduction-scroll"><div className={`deduction-grid ${showDiagramMap ? 'map-view' : ''}`} style={{ gridTemplateColumns: `repeat(${puzzle.cols}, ${deductionCellSize}px)` }}>{Array.from({ length: puzzle.rows * puzzle.cols }, (_, index) => {
+              {!viewPoint && activeNoteCell && (selectedPlacement || selectedOccupied) && <div className="line-actions"><span>{selectedPlacement ? `${suspectLetter(selectedPlacement.suspectId)} confirmed` : 'Occupied'} at row {coordinates(activeNoteCell)[0] + 1}, column {coordinates(activeNoteCell)[1] + 1}</span>{selectedPlacement && <button type="button" onClick={() => setBranchWorkspace((current) => removeConfirmedCandidate(current, selectedPlacement.suspectId, selectedPlacement.cell))}>Clear other {suspectLetter(selectedPlacement.suspectId)} pencils</button>}<button type="button" onClick={() => setBranchWorkspace((current) => fillLineWithXs(current, puzzle, activeNoteCell, 'row'))}>Fill row Xs</button><button type="button" onClick={() => setBranchWorkspace((current) => fillLineWithXs(current, puzzle, activeNoteCell, 'column'))}>Fill column Xs</button></div>}
+              <div className="deduction-content"><div className="deduction-scroll"><div className={`deduction-grid ${showDiagramMap ? 'map-view' : ''} ${puzzle.diagramStyle === 'volume2' ? 'volume2-diagram' : ''}`} style={{ gridTemplateColumns: `repeat(${puzzle.cols}, ${deductionCellSize}px)` }}>{showDiagramMap && <ShipLayer puzzle={puzzle} />}{Array.from({ length: puzzle.rows * puzzle.cols }, (_, index) => {
                 const row = Math.floor(index / puzzle.cols);
                 const col = index % puzzle.cols;
                 const key = cell(row, col);
                 const isPlayable = playable.has(key);
                 const roomIndex = roomByCell.get(key);
+                const room = roomIndex === undefined ? undefined : puzzle.rooms[roomIndex];
                 const diagramWalls = isPlayable && roomIndex !== undefined ? {
                   top: row === 0 || roomByCell.get(cell(row - 1, col)) !== roomIndex,
                   left: col === 0 || roomByCell.get(cell(row, col - 1)) !== roomIndex,
@@ -835,6 +909,12 @@ export default function App() {
                   right: col === puzzle.cols - 1 || !playable.has(cell(row, col + 1)),
                 } : null;
                 const floor = floorObjectsByCell.get(key);
+                const shared = sharedObjectsByCell.get(key);
+                const sharedKind = shared && kindById.get(shared.kindId);
+                const sharedConnections = shared && (['N', 'E', 'S', 'W'] as const).filter((side) => {
+                  const adjacent = side === 'N' ? cell(row - 1, col) : side === 'S' ? cell(row + 1, col) : side === 'E' ? cell(row, col + 1) : cell(row, col - 1);
+                  return sharedObjectsByCell.get(adjacent)?.kindId === shared.kindId && roomByCell.get(adjacent) === roomIndex;
+                });
                 const floorKind = floor && kindById.get(floor.kindId);
                 const bedCells = floor && floorKind?.art === 'bed' ? objectCells(puzzle, floor) : [];
                 const bedPart = bedCells.length === 2 ? (
@@ -845,35 +925,46 @@ export default function App() {
                   const adjacent = side === 'N' ? cell(row - 1, col) : side === 'S' ? cell(row + 1, col) : side === 'E' ? cell(row, col + 1) : cell(row, col - 1);
                   return floorObjectsByCell.get(adjacent)?.kindId === floor.kindId && roomByCell.get(adjacent) === roomIndex;
                 });
-                const tableCorner = !!(floor && floorKind?.art === 'table' && connections?.includes('W') && !connections.includes('N') && floorObjectsByCell.get(cell(row - 1, col - 1))?.kindId === floor.kindId);
                 const wallObjects = wallObjectsByCell.get(key) ?? [];
                 const fixedBlocked = !!floor && !kindById.get(floor.kindId)?.canOccupy;
+                const occupiableObject = !!floorKind?.canOccupy || !!sharedKind?.canOccupy;
                 const note = notes[key];
                 const placement = placementsByCell.get(key);
                 const confirmed = puzzle.suspects.find((suspect) => suspect.id === placement?.suspectId);
                 const candidateIds = note?.type === 'candidates' ? note.suspectIds : [];
-                const mark = fixedBlocked ? '' : note?.type === 'empty' || note?.type === 'blocked' ? 'X' : confirmed ? <span className={`confirmed-token ${confirmed.isVictim ? 'victim-token' : confirmed.id === murdererId ? 'murderer-token' : ''}`} title={confirmed.isVictim ? 'Victim' : confirmed.id === murdererId ? 'Murderer: alone with the victim' : undefined}>{suspectLetter(confirmed.id)}</span> : candidateIds.length ? <span className="candidate-grid" style={{ gridTemplateColumns: `repeat(${Math.max(3, Math.ceil(Math.sqrt(puzzle.suspects.length)))}, 1fr)` }}>{Array.from({ length: Math.max(9, puzzle.suspects.length) }, (_, slot) => <span className="candidate-slot" key={slot}>{puzzle.suspects[slot] && candidateIds.includes(puzzle.suspects[slot].id) ? suspectLetter(puzzle.suspects[slot].id).toLowerCase() : ''}</span>)}</span> : '';
-                return <button key={key} id={`deduction-${key}`} type="button" className={`deduction-cell ${!isPlayable ? 'outside' : ''} ${fixedBlocked ? 'slash' : ''} ${confirmed ? 'confirmed' : ''} ${candidateIds.length ? 'candidates' : ''} ${activeNoteCell === key ? 'active' : ''} ${showDiagramMap && bedPart === 'first' ? 'map-bed-anchor' : ''} ${showDiagramMap && tableCorner ? 'table-corner' : ''}`} style={isPlayable && roomIndex !== undefined ? { backgroundColor: ROOM_COLORS[roomIndex % ROOM_COLORS.length], width: deductionCellSize, height: deductionCellSize } : { width: deductionCellSize, height: deductionCellSize }} disabled={!isPlayable || fixedBlocked || !!viewPoint} aria-pressed={activeNoteCell === key} onFocus={() => { setActiveNoteCell(key); if (personChoices?.cell !== key) setPersonChoices(null); }} onClick={() => { setActiveNoteCell(key); if (noteTool) markCell(key); }} onKeyDown={(event) => handleNoteKeyDown(event, key)} aria-label={`Row ${row + 1}, column ${col + 1}: ${!isPlayable ? 'outside map' : fixedBlocked ? 'blocked by furniture' : confirmed ? `confirmed ${confirmed.name}` : note?.type === 'candidates' ? `possible ${note.suspectIds.map((id) => puzzle.suspects.find((suspect) => suspect.id === id)?.name).join(', ')}` : note?.type === 'empty' || note?.type === 'blocked' ? 'empty' : 'unmarked'}`}>
-                  {showDiagramMap && isPlayable && <span className="diagram-map-overlay" aria-hidden="true">{floorKind && <ObjectMark kind={floorKind} connections={connections} bedPart={bedPart} bedAxis={bedAxis} bedReverse={floor?.bedDirection === 'W' || floor?.bedDirection === 'N'} />}{wallObjects.map((object) => { const kind = kindById.get(object.kindId); return kind && <ObjectMark key={object.id} kind={kind} className={`wall-object wall-${object.side?.toLowerCase()}`} />; })}</span>}
+                const mark = fixedBlocked ? '' : note?.type === 'empty' || note?.type === 'blocked' ? 'X' : confirmed ? <span className={`confirmed-token ${confirmed.isVictim ? 'victim-token' : confirmed.id === murdererId ? 'murderer-token' : ''}`} title={confirmed.isVictim ? 'Victim' : confirmed.id === murdererId ? 'Murderer: alone with the victim' : undefined}>{suspectLetter(confirmed.id)}</span> : note?.type === 'occupied' ? <span className="occupied-token" aria-hidden="true" /> : note?.type === 'candidates' && note.only ? <span className={`only-token ${note.occupied ? 'occupied-only' : ''}`}>{suspectLetter(note.suspectIds[0]).toLowerCase()}</span> : candidateIds.length ? <span className={`candidate-grid ${note?.type === 'candidates' && note.occupied ? 'occupied-guesses' : ''}`} style={{ gridTemplateColumns: `repeat(${Math.max(3, Math.ceil(Math.sqrt(puzzle.suspects.length)))}, 1fr)` }}>{Array.from({ length: Math.max(9, puzzle.suspects.length) }, (_, slot) => <span className="candidate-slot" key={slot}>{puzzle.suspects[slot] && candidateIds.includes(puzzle.suspects[slot].id) ? suspectLetter(puzzle.suspects[slot].id).toLowerCase() : ''}</span>)}</span> : '';
+                const highlightMatch = highlight?.type === 'person' ? placement?.suspectId === highlight.id || candidateIds.includes(highlight.id) : highlight?.type === 'furniture' ? (floor && kindById.has(floor.kindId) && furnitureKey(kindById.get(floor.kindId)!) === highlight.id) || (shared && sharedKind && furnitureKey(sharedKind) === highlight.id) || wallObjects.some((object) => { const kind = kindById.get(object.kindId); return kind && furnitureKey(kind) === highlight.id; }) : false;
+                return <button key={key} id={`deduction-${key}`} type="button" className={`deduction-cell ${!isPlayable ? 'outside' : ''} ${puzzle.ships.some((ship) => ship.cells.includes(key)) ? 'ship-cell' : ''} ${fixedBlocked ? 'slash' : ''} ${occupiableObject ? 'occupiable-object' : ''} ${confirmed ? 'confirmed' : ''} ${note?.type === 'candidates' && note.only ? 'only' : ''} ${note?.type === 'occupied' || (note?.type === 'candidates' && note.occupied) ? 'occupied' : ''} ${candidateIds.length ? 'candidates' : ''} ${activeNoteCell === key ? 'active' : ''} ${highlightMatch ? 'highlight-match' : ''} ${showDiagramMap && bedPart === 'first' ? 'map-bed-anchor' : ''}`} style={isPlayable && roomIndex !== undefined ? { backgroundColor: showDiagramMap && (room?.terrain === 'water' || puzzle.ships.some((ship) => ship.cells.includes(key))) ? 'transparent' : ROOM_COLORS[roomIndex % ROOM_COLORS.length], width: deductionCellSize, height: deductionCellSize } : { width: deductionCellSize, height: deductionCellSize }} disabled={!!viewPoint} aria-pressed={activeNoteCell === key} onFocus={() => { setActiveNoteCell(key); if (personChoices?.cell !== key) setPersonChoices(null); }} onClick={() => setActiveNoteCell(key)} onKeyDown={(event) => handleNoteKeyDown(event, key)} aria-label={`Row ${row + 1}, column ${col + 1}: ${!isPlayable ? 'outside map' : fixedBlocked ? 'blocked by furniture' : confirmed ? `confirmed ${confirmed.name}` : note?.type === 'occupied' ? 'occupied, person unknown' : note?.type === 'candidates' && note.only ? `only ${puzzle.suspects.find((suspect) => suspect.id === note.suspectIds[0])?.name ?? 'person'} possible${note.occupied ? ', occupied' : ''}` : note?.type === 'candidates' ? `possible ${note.suspectIds.map((id) => puzzle.suspects.find((suspect) => suspect.id === id)?.name).join(', ')}${note.occupied ? ', occupied' : ''}` : note?.type === 'empty' || note?.type === 'blocked' ? 'empty' : 'unmarked'}`}>
+                  {showDiagramMap && isPlayable && <span className="diagram-map-overlay" aria-hidden="true">{sharedKind && shared !== floor && <ObjectMark kind={sharedKind} connections={sharedConnections} className="shared-overlay-object" />}{floorKind && floorKind.art !== 'table' && <ObjectMark kind={floorKind} connections={connections} bedPart={bedPart} bedAxis={bedAxis} bedReverse={floor?.bedDirection === 'W' || floor?.bedDirection === 'N'} />}{wallObjects.map((object) => { const kind = kindById.get(object.kindId); return kind && <ObjectMark key={object.id} kind={kind} className={`wall-object wall-${object.side?.toLowerCase()}`} />; })}</span>}
+                  {isPlayable && puzzle.cellMarkers.filter((marker) => marker.cell === key).map((marker) => { const definition = MARKERS.find((item) => item.kind === marker.kind); const isGlyph = marker.kind === 'anubis' || marker.kind === 'ra'; return definition && <span key={marker.kind} className="special-cell-marker" style={{ borderColor: definition.color }} title={definition.label}><span className={isGlyph ? 'glyph-badge' : undefined} style={isGlyph ? undefined : { backgroundColor: definition.color }}>{isGlyph ? <img src={`/markers/${marker.kind}.svg`} alt="" /> : definition.symbol}</span></span>; })}
+                  {puzzle.diagramStyle === 'volume2' && occupiableObject && !showDiagramMap && <span className="diagram-occupiable-symbol" aria-hidden="true" />}
                   <span className="deduction-mark">{mark}</span>
-                  {showDiagramMap && tableCorner && <span className="table-corner-join" aria-hidden="true" />}
-                  {diagramWalls?.top && <span className="deduction-wall deduction-wall-top" aria-hidden="true" />}{diagramWalls?.left && <span className="deduction-wall deduction-wall-left" aria-hidden="true" />}{diagramWalls?.bottom && <span className="deduction-wall deduction-wall-bottom" aria-hidden="true" />}{diagramWalls?.right && <span className="deduction-wall deduction-wall-right" aria-hidden="true" />}
+                  {diagramWalls?.top && <span className="deduction-wall deduction-wall-top" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}{diagramWalls?.left && <span className="deduction-wall deduction-wall-left" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}{diagramWalls?.bottom && <span className="deduction-wall deduction-wall-bottom" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}{diagramWalls?.right && <span className="deduction-wall deduction-wall-right" style={room?.areaKind === 'noble' ? { backgroundColor: '#744a88' } : undefined} aria-hidden="true" />}
                 </button>;
-              })}</div></div><label className="scratchpad">Scratch notes<textarea aria-label="Scratch notes" placeholder="Jot down ideas, room possibilities, or anything else…" value={scratchNotes} onChange={(event) => setScratchNotes(event.target.value)} /></label></div>
+              })}{showDiagramMap && <TableLayer shapes={tables} rows={puzzle.rows} cols={puzzle.cols} className="diagram-table-layer" />}{puzzle.vertexObjects.map((object) => { const [row, col] = coordinates(object.vertex); return <span key={object.id} className="vertex-object" style={{ top: `${row / puzzle.rows * 100}%`, left: `${col / puzzle.cols * 100}%` }} title="Cat beside four cells"><img src="/objects/egypt-cat.png" alt="" /></span>; })}</div></div><div className="deduction-side">
+                <section className="deduction-side-card clue-carousel" aria-label="Clue carousel"><div className="clue-carousel-head"><strong>Clue {clues.length ? `${Math.min(activeClueIndex, clues.length - 1) + 1} / ${clues.length}` : ''}</strong><div><button type="button" aria-label="Previous clue" disabled={clues.length < 2} onClick={() => setActiveClueIndex((index) => (index - 1 + clues.length) % clues.length)}>‹</button><button type="button" aria-label="Next clue" disabled={clues.length < 2} onClick={() => setActiveClueIndex((index) => (index + 1) % clues.length)}>›</button></div></div>
+                  {activeClue ? <><div className="clue-carousel-person">{activeClue.portrait && <img src={activeClue.portrait} alt="" />}<strong>{activeClue.name}{puzzle.suspects.find((suspect) => suspect.id === activeClue.id)?.role ? ` · ${puzzle.suspects.find((suspect) => suspect.id === activeClue.id)?.role}` : ''}{activeClue.isVictim ? ' · Victim' : ''}</strong></div><p>{activeClue.text}</p>{activeClue.isPerson && puzzle.rules.outlawCount !== undefined && <label className="outlaw-choice">Outlaw status <select aria-label={`${activeClue.name} outlaw status`} value={activeClue.isVictim ? 'cleared' : outlawMarks[activeClue.id] ?? ''} disabled={!!viewPoint || activeClue.isVictim} onChange={(event) => setOutlawMark(activeClue.id, event.target.value as 'outlaw' | 'cleared' | '')}><option value="">Unknown</option><option value="outlaw">Outlaw</option><option value="cleared">Cleared</option></select></label>}{activeClue.isPerson && <div className="clue-carousel-actions"><button type="button" aria-pressed={highlight?.type === 'person' && highlight.id === activeClue.id} onClick={() => setHighlight((current) => current?.type === 'person' && current.id === activeClue.id ? null : { type: 'person', id: activeClue.id })}>{highlight?.type === 'person' && highlight.id === activeClue.id ? 'Clear highlight' : 'Highlight person'}</button><button type="button" aria-pressed={consideredSuspectIds.includes(activeClue.id)} onClick={() => toggleConsidered(activeClue.id)}>{consideredSuspectIds.includes(activeClue.id) ? 'Reviewed ✓' : 'Mark reviewed'}</button></div>}</> : <p>No clues entered yet.</p>}
+                </section>
+                {(usedGlyphs.length > 0 || usedTasks.length > 0) && <section className="deduction-side-card glyph-rules" aria-label="Special square rules"><strong>Special squares</strong><ul>{usedGlyphs.map((glyph) => <li key={glyph.kind}><span className="glyph-rule-icon" style={{ borderColor: glyph.color }}><img src={`/markers/${glyph.kind}.svg`} alt="" /></span><span><strong>Glyph of {glyph.kind === 'ra' ? 'Ra' : 'Anubis'}</strong><small>{glyph.kind === 'ra' ? 'Anyone on this square cannot be alone.' : 'Anyone on this square must be alone.'}</small></span></li>)}{usedTasks.map((task) => <li key={task.kind}><span className="task-rule-icon" style={{ backgroundColor: task.color }}>{task.symbol}</span><span><strong>{task.label}</strong><small>Only someone with this task can occupy this square.</small></span></li>)}</ul></section>}
+                <section className="deduction-side-card furniture-highlights" aria-label="Highlight furniture"><strong>Furniture</strong><div className="furniture-highlight-buttons">{furnitureKinds.map((kind) => { const key = furnitureKey(kind); return <button key={key} type="button" aria-label={`Highlight all ${kind.name}`} title={kind.name} aria-pressed={highlight?.type === 'furniture' && highlight.id === key} onClick={() => setHighlight((current) => current?.type === 'furniture' && current.id === key ? null : { type: 'furniture', id: key })}><ObjectMark kind={kind} /></button>; })}</div></section>
+                <label className="scratchpad deduction-side-card">Scratch notes<textarea aria-label="Scratch notes" placeholder="Jot down ideas, room possibilities, or anything else…" value={scratchNotes} onChange={(event) => setScratchNotes(event.target.value)} /></label>
+              </div></div>
             </section>}
           </section>
 
           <aside className="sidebar">
             {mode === 'edit' ? <>
-              <nav className="sidebar-tabs" aria-label="Case builder steps">{([['setup', 'Setup'], ['rooms', 'Rooms'], ['furniture', 'Furniture'], ['people', 'Clues'], ['rules', 'Rules']] as const).map(([value, label]) => <button key={value} type="button" className={editorTab === value ? 'active' : ''} aria-current={editorTab === value ? 'step' : undefined} onClick={() => { setEditorTab(value); if (value === 'rooms') setTool('room'); if (value === 'furniture') setTool('object'); }}>{label}</button>)}</nav>
+              <nav className="sidebar-tabs" aria-label="Case builder steps">{([['setup', 'Setup'], ['rooms', 'Rooms'], ['furniture', 'Furniture'], ['markers', 'Markers'], ['people', 'Clues'], ['rules', 'Rules']] as const).map(([value, label]) => <button key={value} type="button" className={editorTab === value ? 'active' : ''} aria-current={editorTab === value ? 'step' : undefined} onClick={() => { setEditorTab(value); setTool(value === 'setup' ? 'outline' : value === 'rooms' ? 'room' : value === 'furniture' ? 'object' : value === 'markers' ? 'marker' : 'none'); }}>{label}</button>)}</nav>
+              {editorTab === 'markers' && <section className="card"><div className="card-title"><h2>Special squares</h2></div><p className="hint">Choose a glyph or task, then click a square. Click it again to remove it.</p><div className="marker-picker">{MARKERS.map((marker) => <button key={marker.kind} type="button" className={tool === 'marker' && selectedMarker === marker.kind ? 'selected' : ''} onClick={() => { setSelectedMarker(marker.kind); setTool('marker'); }}><span style={{ color: marker.color }}>{marker.kind === 'anubis' || marker.kind === 'ra' ? <img src={`/markers/${marker.kind}.svg`} alt="" /> : marker.symbol}</span> {marker.label}</button>)}</div><div className="card-title"><h2>Intersections</h2></div><button type="button" className={tool === 'cat' ? 'furniture-erase selected' : 'furniture-erase'} onClick={() => setTool('cat')}>Cat · click between four cells</button></section>}
               {editorTab === 'setup' && <section className="card">
                 <div className="card-title"><h2>Case setup</h2></div>
                 <label>Case title<input value={puzzle.title} onChange={(event) => updatePuzzle({ ...puzzle, title: event.target.value })} /></label>
+                <label>Diagram style<select value={puzzle.diagramStyle} onChange={(event) => updatePuzzle({ ...puzzle, diagramStyle: event.target.value as 'classic' | 'volume2' })}><option value="classic">Classic</option><option value="volume2">Volume 2 paper</option></select></label>
                 <div className="two-fields">
                   <label>Rows<input type="number" min="1" max="24" value={puzzle.rows} onChange={(event) => setDimension('rows', Number(event.target.value))} /></label>
                   <label>Columns<input type="number" min="1" max="24" value={puzzle.cols} onChange={(event) => setDimension('cols', Number(event.target.value))} /></label>
                 </div>
-                <p className="hint">Use Outline on the map to remove cells from an irregular scene.</p>
+                <p className="hint">Click cells on the map to add or remove them for an irregular scene.</p>
               </section>}
 
               {editorTab === 'rooms' && <section className="card">
@@ -884,12 +975,24 @@ export default function App() {
                   <span className="count">{room.cells.length}</span>
                   <button type="button" className="icon-button" onClick={() => removeRoom(room.id)} disabled={puzzle.rooms.length < 2} aria-label={`Remove ${room.name}`}>×</button>
                 </div>)}
+                {puzzle.rooms.map((room) => <label key={`${room.id}-terrain`} className="ship-editor">{room.name} terrain<select value={room.terrain ?? ''} onChange={(event) => updatePuzzle({ ...puzzle, rooms: puzzle.rooms.map((item) => item.id === room.id ? { ...item, terrain: event.target.value || undefined } : item) })}><option value="">Default</option><option value="water">Water</option></select></label>)}
+                {puzzle.rooms.map((room) => <label key={`${room.id}-area-kind`} className="ship-editor">{room.name} area<select value={room.areaKind ?? ''} onChange={(event) => updatePuzzle({ ...puzzle, rooms: puzzle.rooms.map((item) => item.id === room.id ? { ...item, areaKind: event.target.value || undefined } : item) })}><option value="">Common</option><option value="noble">Noble</option></select></label>)}
+                <div className="ship-editor"><strong>Ships</strong><p className="hint">Ships overlay rooms. Their cells remain part of the room underneath.</p></div>
+                {puzzle.ships.map((ship) => { const bounds = shipBounds(ship); const updateShip = (type: typeof ship.type, orientation: typeof ship.orientation, row: number, col: number) => { const size = { sloop: [1, 2], frigate: [2, 3], galleon: [3, 4] }[type]; const rows = orientation === 'horizontal' ? size[0] : size[1]; const cols = orientation === 'horizontal' ? size[1] : size[0]; updatePuzzle({ ...puzzle, ships: puzzle.ships.map((item) => item.id === ship.id ? { ...item, type, orientation, cells: Array.from({ length: rows * cols }, (_, index) => cell(row + Math.floor(index / cols), col + index % cols)) } : item) }); }; return <div className="ship-editor" key={ship.id}>
+                  <label>Type<select value={ship.type} onChange={(event) => updateShip(event.target.value as typeof ship.type, ship.orientation, bounds?.row ?? 0, bounds?.col ?? 0)}><option value="sloop">Sloop</option><option value="frigate">Frigate</option><option value="galleon">Galleon</option></select></label>
+                  <label>Orientation<select value={ship.orientation} onChange={(event) => updateShip(ship.type, event.target.value as typeof ship.orientation, bounds?.row ?? 0, bounds?.col ?? 0)}><option value="horizontal">Horizontal</option><option value="vertical">Vertical</option></select></label>
+                  <label>Row<input type="number" min="1" max={puzzle.rows} value={(bounds?.row ?? 0) + 1} onChange={(event) => updateShip(ship.type, ship.orientation, Math.max(0, Number(event.target.value) - 1), bounds?.col ?? 0)} /></label>
+                  <label>Column<input type="number" min="1" max={puzzle.cols} value={(bounds?.col ?? 0) + 1} onChange={(event) => updateShip(ship.type, ship.orientation, bounds?.row ?? 0, Math.max(0, Number(event.target.value) - 1))} /></label>
+                  <button type="button" className="icon-button" onClick={() => updatePuzzle({ ...puzzle, ships: puzzle.ships.filter((item) => item.id !== ship.id) })} aria-label="Remove ship">×</button>
+                </div>; })}
+                <button type="button" className="text-button" onClick={() => updatePuzzle({ ...puzzle, ships: [...puzzle.ships, { id: crypto.randomUUID(), type: 'sloop', orientation: 'horizontal', cells: [cell(0, 0), cell(0, 1)] }] })}>+ Add ship</button>
                 <button type="button" className="text-button" onClick={addRoom}>+ Add room</button>
               </section>}
 
               {editorTab === 'furniture' && <section className="card">
                 <div className="card-title"><h2>Furniture</h2></div>
-                <p className="hint">For floor objects, tap or drag across cells. For wall objects, click the wall edge itself.</p>
+                <p className="hint">Select an object below to place it on the map, or use Erase object to remove one.</p>
+                <button type="button" className={`furniture-erase ${tool === 'erase' ? 'selected' : ''}`} aria-pressed={tool === 'erase'} onClick={() => setTool('erase')}>Erase object</button>
                 <div className="kind-list">{puzzle.objectKinds.map((kind) => <div className={`kind-row ${selectedKind === kind.id && tool === 'object' ? 'chosen' : ''}`} key={kind.id}>
                   <button type="button" className="kind-picker" aria-label={`Place ${kind.name}`} aria-pressed={selectedKind === kind.id && tool === 'object'} onClick={() => { setSelectedKind(kind.id); setTool('object'); }}>
                     <ObjectMark kind={kind} className="kind-symbol" />
@@ -901,6 +1004,7 @@ export default function App() {
                     </select>
                     <div className="kind-flags">
                       <label className="checkbox-label"><input type="checkbox" checked={kind.canOccupy} onChange={(event) => updatePuzzle({ ...puzzle, objectKinds: puzzle.objectKinds.map((item) => item.id === kind.id ? { ...item, canOccupy: event.target.checked } : item) })} /> Can occupy</label>
+                      {!kind.onWall && <label className="checkbox-label"><input type="checkbox" checked={kind.canShareCell} onChange={(event) => updatePuzzle({ ...puzzle, objectKinds: puzzle.objectKinds.map((item) => item.id === kind.id ? { ...item, canShareCell: event.target.checked } : item) })} /> Allow furniture on top</label>}
                       <label className="checkbox-label" title={puzzle.objects.some((object) => object.kindId === kind.id) ? 'Remove placed copies before changing wall placement.' : undefined}><input type="checkbox" checked={kind.onWall} disabled={puzzle.objects.some((object) => object.kindId === kind.id)} onChange={(event) => updatePuzzle({ ...puzzle, objectKinds: puzzle.objectKinds.map((item) => item.id === kind.id ? { ...item, onWall: event.target.checked, art: event.target.checked ? 'bar' : 'custom' } : item) })} /> On wall</label>
                       {kind.onWall && <label className="checkbox-label"><input type="checkbox" checked={kind.id === 'window' || kind.outsideOnly} disabled={kind.id === 'window'} onChange={(event) => updatePuzzle({ ...puzzle, objectKinds: puzzle.objectKinds.map((item) => item.id === kind.id ? { ...item, outsideOnly: event.target.checked } : item) })} /> Outside only</label>}
                     </div>
@@ -908,8 +1012,8 @@ export default function App() {
                   <button type="button" className="icon-button" aria-label={`Remove ${kind.name} type and its placed copies`} onClick={() => removeObjectKind(kind.id)}>×</button>
                 </div>)}</div>
                 <button type="button" className="text-button" onClick={addObjectKind}>+ Add custom object</button>
-                {kindById.get(selectedKind)?.onWall && <p className="hint">Highlighted wall edges are placement targets. Windows are limited to outside walls.</p>}
-                {kindById.get(selectedKind)?.art === 'bed' && <div className="bed-direction" role="group" aria-label="Bed direction"><span>Bed extends</span>{([['E', 'Right'], ['S', 'Down'], ['W', 'Left'], ['N', 'Up']] as const).map(([value, label]) => <button key={value} type="button" className={bedDirection === value ? 'selected' : ''} onClick={() => setBedDirection(value)}>{label}</button>)}</div>}
+                {tool === 'object' && kindById.get(selectedKind)?.onWall && <p className="hint">Highlighted wall edges are placement targets. Windows are limited to outside walls.</p>}
+                {tool === 'object' && kindById.get(selectedKind)?.art === 'bed' && <div className="bed-direction" role="group" aria-label="Bed direction"><span>Bed extends</span>{([['E', 'Right'], ['S', 'Down'], ['W', 'Left'], ['N', 'Up']] as const).map(([value, label]) => <button key={value} type="button" className={bedDirection === value ? 'selected' : ''} onClick={() => setBedDirection(value)}>{label}</button>)}</div>}
               </section>}
 
               {editorTab === 'people' && <section className="card">
@@ -919,6 +1023,8 @@ export default function App() {
                   <label className="portrait-upload">{suspect.portrait ? 'Change portrait' : 'Add portrait'}<input type="file" accept="image/*" aria-label={`${suspect.name} portrait image`} onChange={(event) => { void uploadPortrait(suspect.id, event.target.files?.[0]); event.target.value = ''; }} /></label>
                   <textarea aria-label={`${suspect.name} clue`} placeholder="Their clue, exactly as printed" value={suspect.clue} rows={2} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, clue: event.target.value } : item) })} />
                   <label className="checkbox-label"><input type="checkbox" checked={suspect.isVictim} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, isVictim: event.target.checked } : item) })} /> Victim</label>
+                  <label>Role<select aria-label={`${suspect.name} role`} value={suspect.role ?? ''} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, role: event.target.value || undefined } : item) })}><option value="">None</option>{PERSON_ROLES.map((role) => <option key={role} value={role}>{role[0].toUpperCase() + role.slice(1)}</option>)}</select></label>
+                  <div className="task-editor" role="group" aria-label={`${suspect.name} known tasks`}>{TASK_KINDS.map((task) => <label key={task} className="checkbox-label"><input type="checkbox" checked={suspect.tasks.includes(task)} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, tasks: event.target.checked ? [...item.tasks, task] : item.tasks.filter((value) => value !== task) } : item) })} /> {task}</label>)}</div>
                 </div>)}
                 <button type="button" className="text-button" onClick={addSuspect}>+ Add person</button>
                 <label>Case-wide clues<textarea rows={3} placeholder="One clue per line" value={puzzle.caseClues.join('\n')} onChange={(event) => updatePuzzle({ ...puzzle, caseClues: event.target.value.split('\n') })} /></label>
@@ -930,6 +1036,8 @@ export default function App() {
                 <div className="three-fields">
                   {([['emptyRows', 'Empty rows'], ['emptyCols', 'Empty columns'], ['emptyRooms', 'Empty rooms']] as const).map(([key, label]) => <label key={key}>{label}<input type="number" min="0" step="1" value={puzzle.rules[key] ?? ''} onChange={(event) => setRule(key, event.target.value)} /></label>)}
                 </div>
+                <label>Outlaws<input type="number" min="0" max={Math.max(0, puzzle.suspects.filter((suspect) => !suspect.isVictim).length)} step="1" value={puzzle.rules.outlawCount ?? ''} onChange={(event) => { const rules = { ...puzzle.rules }; if (event.target.value === '') delete rules.outlawCount; else rules.outlawCount = Number(event.target.value); updatePuzzle({ ...puzzle, rules }); }} /></label>
+                <div className="three-fields">{TASK_KINDS.map((task) => <label key={task}>{task} count<input type="number" min="0" step="1" value={puzzle.rules.taskCounts[task] ?? ''} onChange={(event) => { const taskCounts = { ...puzzle.rules.taskCounts }; if (event.target.value === '') delete taskCounts[task]; else taskCounts[task] = Number(event.target.value); updatePuzzle({ ...puzzle, rules: { ...puzzle.rules, taskCounts } }); }} /></label>)}</div>
               </section>}
 
               {setupProblems.length > 0 && <section className="card issue-card"><h2>Before playing</h2><ul>{setupProblems.map((problem) => <li key={problem}>{problem}</li>)}</ul></section>}
@@ -939,9 +1047,9 @@ export default function App() {
               </section>
             </> : <>
               <nav className="sidebar-tabs play-tabs" aria-label="Play case panels">{([['clues', 'Clues'], ['checks', 'Checks']] as const).map(([value, label]) => <button key={value} type="button" className={playTab === value ? 'active' : ''} onClick={() => setPlayTab(value)}>{label}</button>)}</nav>
-              {playTab === 'clues' && <section className="card"><div className="card-title"><h2>Clues</h2></div>{puzzle.caseClues.filter(Boolean).map((clue, index) => <p className="clue" key={index}>{clue}</p>)}<p className="hint">Check a person once you have considered every possible spot.</p><div className="person-clues">{puzzle.suspects.map((suspect) => {
+              {playTab === 'clues' && <section className="card"><div className="card-title"><h2>Clues</h2></div>{puzzle.caseClues.filter(Boolean).map((clue, index) => <p className="clue" key={index}>{clue}</p>)}<p className="hint">Check a person once you have considered every possible spot.</p>{puzzle.rules.outlawCount !== undefined && <p className="hint">Outlaws: {Object.values(outlawMarks).filter((mark) => mark === 'outlaw').length} / {puzzle.rules.outlawCount} identified. The victim cannot be an outlaw.</p>}<div className="person-clues">{puzzle.suspects.map((suspect) => {
                 const placed = placements.find((item) => item.suspectId === suspect.id);
-                return <div className="person-clue" key={suspect.id}><div className="person-clue-heading">{suspect.portrait ? <img className="person-portrait" src={suspect.portrait} alt={`${suspect.name} portrait`} /> : <span className="suspect-avatar">{suspectLetter(suspect.id)}</span>}<div className="person-clue-copy"><strong>{suspectLetter(suspect.id)} · {suspect.name}{suspect.isVictim ? ' · Victim' : ''}</strong><p>{suspect.clue.trim() || 'No clue entered.'}</p>{placed && <small>Placed at row {coordinates(placed.cell)[0] + 1}, column {coordinates(placed.cell)[1] + 1}</small>}</div><label className="checkbox-label considered-check"><input type="checkbox" checked={consideredSuspectIds.includes(suspect.id)} onChange={() => toggleConsidered(suspect.id)} aria-label={`${suspect.name} fully considered`} /></label></div></div>;
+                return <div className="person-clue" key={suspect.id}><div className="person-clue-heading">{suspect.portrait ? <img className="person-portrait" src={suspect.portrait} alt={`${suspect.name} portrait`} /> : <span className="suspect-avatar">{suspectLetter(suspect.id)}</span>}<div className="person-clue-copy"><strong>{suspectLetter(suspect.id)} · {suspect.name}{suspect.isVictim ? ' · Victim' : ''}</strong><p>{suspect.clue.trim() || 'No clue entered.'}</p>{placed && <small>Placed at row {coordinates(placed.cell)[0] + 1}, column {coordinates(placed.cell)[1] + 1}</small>}{puzzle.rules.outlawCount !== undefined && <select aria-label={`${suspect.name} outlaw status`} value={suspect.isVictim ? 'cleared' : outlawMarks[suspect.id] ?? ''} disabled={!!viewPoint || suspect.isVictim} onChange={(event) => setOutlawMark(suspect.id, event.target.value as 'outlaw' | 'cleared' | '')}><option value="">Unknown outlaw status</option><option value="outlaw">Outlaw</option><option value="cleared">Cleared</option></select>}</div><label className="checkbox-label considered-check"><input type="checkbox" checked={consideredSuspectIds.includes(suspect.id)} onChange={() => toggleConsidered(suspect.id)} aria-label={`${suspect.name} fully considered`} /></label></div></div>;
               })}</div>{!puzzle.caseClues.some(Boolean) && puzzle.suspects.length === 0 && <p className="empty-note">No clues entered yet.</p>}</section>}
               {playTab === 'checks' && playProblems.length > 0 && <section className="card issue-card" role="status"><h2>Check these placements</h2><ul>{playProblems.map((problem) => <li key={problem}>{problem}</li>)}</ul></section>}
               {playTab === 'checks' && playProblems.length === 0 && <section className="card good-card"><strong>No placement conflicts</strong><p>Clue text is for manual deduction in this first version.</p></section>}

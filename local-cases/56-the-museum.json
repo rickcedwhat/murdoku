@@ -1,0 +1,606 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "rows": 9,
+  "cols": 9,
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair",
+      "canShareCell": false
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed",
+      "canShareCell": false
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet",
+      "canShareCell": true
+    },
+    {
+      "id": "desk",
+      "name": "Desk",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "desk",
+      "canShareCell": false
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table",
+      "canShareCell": false
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv",
+      "canShareCell": false
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant",
+      "canShareCell": false
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase",
+      "canShareCell": false
+    },
+    {
+      "id": "catapult",
+      "name": "Catapult",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom"
+    },
+    {
+      "id": "weapons-rack",
+      "name": "Weapons rack",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom"
+    },
+    {
+      "id": "vase",
+      "name": "Vase",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom"
+    },
+    {
+      "id": "statue",
+      "name": "Statue",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom"
+    }
+  ],
+  "walls": [],
+  "rules": {},
+  "id": "62d7571c-9f6b-4ae6-b10a-f3da63b9aa3d",
+  "title": "56. The Museum",
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "war",
+      "name": "War Exhibit",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "0,4",
+        "0,5",
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "1,4",
+        "1,5",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,7",
+        "2,8",
+        "3,7",
+        "3,8"
+      ]
+    },
+    {
+      "id": "cultural",
+      "name": "Cultural Exhibit",
+      "cells": [
+        "2,0",
+        "2,1",
+        "2,2",
+        "3,0",
+        "3,1",
+        "3,2",
+        "4,0",
+        "4,1",
+        "4,2",
+        "5,0",
+        "5,1",
+        "5,2",
+        "6,0",
+        "6,1",
+        "6,2",
+        "7,0",
+        "7,1",
+        "7,2",
+        "8,0",
+        "8,1",
+        "8,2"
+      ]
+    },
+    {
+      "id": "restroom",
+      "name": "Restroom",
+      "cells": [
+        "2,3",
+        "2,4",
+        "2,5",
+        "2,6",
+        "3,3",
+        "3,4",
+        "3,5",
+        "3,6"
+      ]
+    },
+    {
+      "id": "lobby",
+      "name": "Lobby",
+      "cells": [
+        "4,3",
+        "4,4",
+        "4,5",
+        "5,3",
+        "5,4",
+        "5,5",
+        "6,3",
+        "6,4",
+        "6,5",
+        "7,3",
+        "7,4",
+        "7,5",
+        "8,3",
+        "8,4",
+        "8,5"
+      ]
+    },
+    {
+      "id": "gift",
+      "name": "Gift Shop",
+      "cells": [
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,6",
+        "6,7",
+        "6,8",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "catapult",
+      "cell": "0,1"
+    },
+    {
+      "id": "object-02",
+      "kindId": "catapult",
+      "cell": "0,5"
+    },
+    {
+      "id": "object-03",
+      "kindId": "weapons-rack",
+      "cell": "1,0"
+    },
+    {
+      "id": "object-04",
+      "kindId": "weapons-rack",
+      "cell": "0,6"
+    },
+    {
+      "id": "object-08",
+      "kindId": "chair",
+      "cell": "2,3"
+    },
+    {
+      "id": "object-09",
+      "kindId": "chair",
+      "cell": "2,5"
+    },
+    {
+      "id": "object-10",
+      "kindId": "chair",
+      "cell": "2,8"
+    },
+    {
+      "id": "object-16",
+      "kindId": "vase",
+      "cell": "2,2"
+    },
+    {
+      "id": "object-17",
+      "kindId": "vase",
+      "cell": "4,0"
+    },
+    {
+      "id": "object-18",
+      "kindId": "vase",
+      "cell": "5,2"
+    },
+    {
+      "id": "object-19",
+      "kindId": "vase",
+      "cell": "5,4"
+    },
+    {
+      "id": "object-20",
+      "kindId": "vase",
+      "cell": "6,0"
+    },
+    {
+      "id": "object-21",
+      "kindId": "chair",
+      "cell": "6,1"
+    },
+    {
+      "id": "object-22",
+      "kindId": "chair",
+      "cell": "8,0"
+    },
+    {
+      "id": "object-23",
+      "kindId": "chair",
+      "cell": "8,3"
+    },
+    {
+      "id": "object-24",
+      "kindId": "chair",
+      "cell": "6,8"
+    },
+    {
+      "id": "object-30",
+      "kindId": "bookcase",
+      "cell": "4,6"
+    },
+    {
+      "id": "object-31",
+      "kindId": "bookcase",
+      "cell": "4,8"
+    },
+    {
+      "id": "object-carpet-01",
+      "kindId": "carpet",
+      "cell": "1,2"
+    },
+    {
+      "id": "object-carpet-02",
+      "kindId": "carpet",
+      "cell": "1,3"
+    },
+    {
+      "id": "object-carpet-03",
+      "kindId": "carpet",
+      "cell": "1,4"
+    },
+    {
+      "id": "object-carpet-04",
+      "kindId": "carpet",
+      "cell": "1,5"
+    },
+    {
+      "id": "object-carpet-05",
+      "kindId": "carpet",
+      "cell": "1,6"
+    },
+    {
+      "id": "object-carpet-06",
+      "kindId": "carpet",
+      "cell": "1,7"
+    },
+    {
+      "id": "object-carpet-07",
+      "kindId": "carpet",
+      "cell": "2,7"
+    },
+    {
+      "id": "object-carpet-08",
+      "kindId": "carpet",
+      "cell": "3,1"
+    },
+    {
+      "id": "object-carpet-09",
+      "kindId": "carpet",
+      "cell": "4,1"
+    },
+    {
+      "id": "object-carpet-10",
+      "kindId": "carpet",
+      "cell": "4,2"
+    },
+    {
+      "id": "object-carpet-11",
+      "kindId": "carpet",
+      "cell": "4,3"
+    },
+    {
+      "id": "object-carpet-12",
+      "kindId": "carpet",
+      "cell": "4,4"
+    },
+    {
+      "id": "object-carpet-13",
+      "kindId": "carpet",
+      "cell": "5,4"
+    },
+    {
+      "id": "object-carpet-14",
+      "kindId": "carpet",
+      "cell": "6,4"
+    },
+    {
+      "id": "object-carpet-15",
+      "kindId": "carpet",
+      "cell": "4,7"
+    },
+    {
+      "id": "object-carpet-16",
+      "kindId": "carpet",
+      "cell": "5,6"
+    },
+    {
+      "id": "object-carpet-17",
+      "kindId": "carpet",
+      "cell": "5,7"
+    },
+    {
+      "id": "object-carpet-18",
+      "kindId": "carpet",
+      "cell": "6,6"
+    },
+    {
+      "id": "object-table-01",
+      "kindId": "table",
+      "cell": "0,2"
+    },
+    {
+      "id": "object-table-02",
+      "kindId": "table",
+      "cell": "0,3"
+    },
+    {
+      "id": "object-table-03",
+      "kindId": "table",
+      "cell": "0,8"
+    },
+    {
+      "id": "object-table-04",
+      "kindId": "table",
+      "cell": "2,4"
+    },
+    {
+      "id": "object-table-05",
+      "kindId": "table",
+      "cell": "6,3"
+    },
+    {
+      "id": "object-table-06",
+      "kindId": "table",
+      "cell": "6,5"
+    },
+    {
+      "id": "object-statue-01",
+      "kindId": "statue",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-statue-02",
+      "kindId": "statue",
+      "cell": "4,2"
+    }
+  ],
+  "suspects": [
+    {
+      "id": "audrey",
+      "name": "Audrey",
+      "clue": "She was north of Gladys.",
+      "portrait": "/people/56-the-museum/audrey.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "belinda",
+      "name": "Belinda",
+      "clue": "She was beside a chair. She was in the Lobby.",
+      "portrait": "/people/56-the-museum/belinda.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "carissa",
+      "name": "Carissa",
+      "clue": "She was in the Lobby. She was north of Valentine.",
+      "portrait": "/people/56-the-museum/carissa.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "dominic",
+      "name": "Dominic",
+      "clue": "He was the only person sitting in a chair.",
+      "portrait": "/people/56-the-museum/dominic.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "emil",
+      "name": "Emil",
+      "clue": "He was beside a catapult.",
+      "portrait": "/people/56-the-museum/emil.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "frederick",
+      "name": "Frederick",
+      "clue": "He was beside a weapons rack.",
+      "portrait": "/people/56-the-museum/frederick.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "gladys",
+      "name": "Gladys",
+      "clue": "She was beside a statue.",
+      "portrait": "/people/56-the-museum/gladys.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "harold",
+      "name": "Harold",
+      "clue": "He was beside a shelf.",
+      "portrait": "/people/56-the-museum/harold.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "valentine",
+      "name": "Valentine",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/56-the-museum/valentine.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "There was exactly one person on a carpet in each room."
+  ]
+}

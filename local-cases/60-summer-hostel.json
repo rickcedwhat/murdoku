@@ -1,0 +1,514 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "12cd48fd-9a3d-4383-880e-f2b2bbca1131",
+  "title": "60. Summer Hostel",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "main-bedroom",
+      "name": "Main Bedroom",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "0,4",
+        "0,5",
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "1,4",
+        "1,5",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,2",
+        "2,3",
+        "2,4",
+        "2,5",
+        "2,6",
+        "2,7",
+        "2,8"
+      ]
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "cells": [
+        "2,0",
+        "2,1",
+        "3,0",
+        "3,1",
+        "4,0",
+        "4,1",
+        "5,0",
+        "5,1",
+        "6,0",
+        "6,1",
+        "7,0",
+        "7,1",
+        "8,0",
+        "8,1"
+      ]
+    },
+    {
+      "id": "second-bedroom",
+      "name": "Second Bedroom",
+      "cells": [
+        "3,2",
+        "3,3",
+        "3,4",
+        "3,5",
+        "4,2",
+        "4,3",
+        "4,4",
+        "4,5",
+        "5,2",
+        "5,3",
+        "5,4",
+        "5,5"
+      ]
+    },
+    {
+      "id": "living-room",
+      "name": "Living Room",
+      "cells": [
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,6",
+        "6,7",
+        "6,8"
+      ]
+    },
+    {
+      "id": "dining-room",
+      "name": "Dining Room",
+      "cells": [
+        "6,2",
+        "6,3",
+        "6,4",
+        "6,5",
+        "7,2",
+        "7,3",
+        "7,4",
+        "8,2",
+        "8,3"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "cells": [
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,4",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair"
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed"
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table"
+    },
+    {
+      "id": "tv",
+      "name": "TV",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv"
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant"
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "canShareCell": false,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "chair",
+      "cell": "0,3"
+    },
+    {
+      "id": "object-02",
+      "kindId": "chair",
+      "cell": "0,7"
+    },
+    {
+      "id": "object-03",
+      "kindId": "chair",
+      "cell": "1,0"
+    },
+    {
+      "id": "object-04",
+      "kindId": "chair",
+      "cell": "6,5"
+    },
+    {
+      "id": "object-05",
+      "kindId": "bed",
+      "cell": "1,3",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-06",
+      "kindId": "bed",
+      "cell": "2,3",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-07",
+      "kindId": "bed",
+      "cell": "1,6",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-08",
+      "kindId": "bed",
+      "cell": "2,6",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-09",
+      "kindId": "bed",
+      "cell": "4,2",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-10",
+      "kindId": "bed",
+      "cell": "4,4",
+      "bedDirection": "E"
+    },
+    {
+      "id": "object-11",
+      "kindId": "table",
+      "cell": "2,0"
+    },
+    {
+      "id": "object-12",
+      "kindId": "table",
+      "cell": "2,8"
+    },
+    {
+      "id": "object-13",
+      "kindId": "table",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-14",
+      "kindId": "table",
+      "cell": "3,4"
+    },
+    {
+      "id": "object-15",
+      "kindId": "table",
+      "cell": "5,5"
+    },
+    {
+      "id": "object-16",
+      "kindId": "table",
+      "cell": "7,1"
+    },
+    {
+      "id": "object-17",
+      "kindId": "table",
+      "cell": "8,1"
+    },
+    {
+      "id": "object-18",
+      "kindId": "table",
+      "cell": "7,3"
+    },
+    {
+      "id": "object-19",
+      "kindId": "table",
+      "cell": "7,4"
+    },
+    {
+      "id": "object-20",
+      "kindId": "table",
+      "cell": "8,5"
+    },
+    {
+      "id": "object-21",
+      "kindId": "tv",
+      "cell": "3,5"
+    },
+    {
+      "id": "object-22",
+      "kindId": "tv",
+      "cell": "4,7"
+    },
+    {
+      "id": "object-23",
+      "kindId": "tv",
+      "cell": "8,4"
+    },
+    {
+      "id": "object-24",
+      "kindId": "plant",
+      "cell": "2,2"
+    },
+    {
+      "id": "object-25",
+      "kindId": "plant",
+      "cell": "2,5"
+    },
+    {
+      "id": "object-26",
+      "kindId": "plant",
+      "cell": "4,1"
+    },
+    {
+      "id": "object-27",
+      "kindId": "plant",
+      "cell": "6,8"
+    },
+    {
+      "id": "object-28",
+      "kindId": "plant",
+      "cell": "7,0"
+    },
+    {
+      "id": "object-29",
+      "kindId": "plant",
+      "cell": "7,6"
+    },
+    {
+      "id": "object-30",
+      "kindId": "window",
+      "cell": "0,5",
+      "side": "N"
+    },
+    {
+      "id": "object-31",
+      "kindId": "window",
+      "cell": "3,0",
+      "side": "W"
+    },
+    {
+      "id": "object-32",
+      "kindId": "window",
+      "cell": "7,0",
+      "side": "W"
+    },
+    {
+      "id": "object-33",
+      "kindId": "window",
+      "cell": "8,8",
+      "side": "E"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "artemis",
+      "name": "Artemis",
+      "clue": "She was in a corner of her room. She was alone with another suspect.",
+      "portrait": "/people/60-summer-hostel/artemis.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "betsy",
+      "name": "Betsy",
+      "clue": "In her room, there was a male suspect beside a window.",
+      "portrait": "/people/60-summer-hostel/betsy.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "claire",
+      "name": "Claire",
+      "clue": "She was the only person on a bed.",
+      "portrait": "/people/60-summer-hostel/claire.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "dave",
+      "name": "Dave",
+      "clue": "He was alone.",
+      "portrait": "/people/60-summer-hostel/dave.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "earl",
+      "name": "Earl",
+      "clue": "There was a TV in his room.",
+      "portrait": "/people/60-summer-hostel/earl.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "fern",
+      "name": "Fern",
+      "clue": "She was beside a table and beside a plant.",
+      "portrait": "/people/60-summer-hostel/fern.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "gideon",
+      "name": "Gideon",
+      "clue": "He was beside a bed.",
+      "portrait": "/people/60-summer-hostel/gideon.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "harry",
+      "name": "Harry",
+      "clue": "He was with two other suspects.",
+      "portrait": "/people/60-summer-hostel/harry.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vernon",
+      "name": "Vernon",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/60-summer-hostel/vernon.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "At least one person was on a chair."
+  ],
+  "rules": {}
+}

@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Murdoku asset study · Volumes 1 and 2</title>
+  <style>
+    :root { color-scheme: light; font-family: ui-sans-serif, system-ui, sans-serif; color: #293a36; background: #e9e8e0; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; }
+    main { max-width: 1120px; margin: auto; }
+    h1 { margin: 0 0 12px; font-size: 19px; letter-spacing: -.03em; }
+    p { line-height: 1.5; margin: 0; color: #52645d; }
+    .lead { max-width: 760px; margin-bottom: 22px; }
+    .boards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+    .panel { min-width: 0; background: #f8f8f4; border: 1px solid #cdd5cb; border-radius: 16px; padding: 18px; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    h2 { margin: 0; font-size: 18px; }
+    .panel-head span { color: #6b7c73; font-size: 12px; }
+    .board-wrap { overflow-x: auto; padding: 4px; }
+    .board { --cell: 68px; position: relative; width: calc(var(--cell) * 6); height: calc(var(--cell) * 5); display: grid; grid-template-columns: repeat(6, var(--cell)); grid-template-rows: repeat(5, var(--cell)); outline: 5px solid #292d2c; border-radius: 2px; margin: 0 auto 12px; }
+    .tile { width: var(--cell); height: var(--cell); border-right: 2px solid #9baaa5; border-bottom: 2px solid #9baaa5; }
+    .map .tile { background: url('assets/stone-floor-v1.png') center / 100% 100%; }
+    .map .tile:nth-child(6n+4), .map .tile:nth-child(6n+5), .map .tile:nth-child(6n+6) { background-image: url('assets/grass-floor-v2.png'); }
+    .map .tile:nth-child(6n+3) { border-right: 5px solid #292d2c; }
+    .map .tile:nth-child(n+19):nth-child(-n+24) { border-top: 5px solid #292d2c; }
+    .diagram .tile { position: relative; background: #fffefa; }
+    .diagram .tile:nth-child(6n+3) { border-right: 5px solid #292d2c; }
+    .diagram .tile:nth-child(n+19):nth-child(-n+24) { border-top: 5px solid #292d2c; }
+    .diagram .tile.blocked { background: #949d9b; }
+    .diagram .tile.occupiable::after { content: ""; position: absolute; inset: 13px; border: 3px solid #8b9994; border-radius: 12px; background: #fffefa; }
+    .diagram .tile.person::before { content: attr(data-person); position: absolute; z-index: 2; inset: 12px; display: grid; place-items: center; border-radius: 10px; background: #2c5948; color: white; font-weight: 800; font-size: 25px; box-shadow: 0 2px 0 #234637; }
+    .diagram .tile.victim::before { background: #a54243; box-shadow: 0 2px 0 #742f31; }
+    .diagram .tile.x::before { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: #4b5552; font-size: 31px; font-weight: 600; }
+    .map-label { position: absolute; z-index: 5; padding: 3px 8px; border: 2px solid #292d2c; border-radius: 999px; background: #fffbed; font-family: Georgia, serif; font-size: 11px; font-weight: bold; white-space: nowrap; }
+    .generated-sprite { position: absolute; z-index: 4; width: 220px; height: 147px; pointer-events: none; }
+    .horse { left: -72px; top: -38px; }
+    .cart { left: 128px; top: 25px; }
+    .caption { font-size: 13px; color: #607068; min-height: 38px; }
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 20px; font-size: 13px; color: #52645d; }
+    .key { display: inline-flex; align-items: center; gap: 7px; }
+    .swatch { width: 18px; height: 18px; display: inline-block; border: 1px solid #8b9994; border-radius: 3px; background: #fffefa; }
+    .swatch.blocked { background: #949d9b; }
+    .swatch.occupiable::after { content: ""; display: block; margin: 3px; height: 10px; border: 1px solid #8b9994; border-radius: 3px; }
+    .note { margin-top: 22px; padding: 14px 16px; border-left: 4px solid #5a7966; background: #f8f8f4; font-size: 14px; }
+    .note strong { color: #293a36; }
+    main { display: flex; flex-direction: column; max-width: 1320px; }
+    .workspace { order: 1; display: grid; grid-template-columns: minmax(250px, 28%) minmax(0, 1fr); min-height: calc(100vh - 80px); border: 1px solid #cdd5cb; border-radius: 9px; overflow: hidden; background: #f8f8f4; }
+    .lead, .boards, .legend, .note { display: none; }
+    .sources { display: none; }
+    .catalog { min-width: 0; padding: 18px 12px; border-right: 1px solid #cdd5cb; background: #f8f8f4; }
+    .asset-viewer { min-width: 0; padding: 22px; background: #fffefa; }
+    .viewer-path { color: #6c7a70; font-size: 12px; margin-bottom: 16px; }
+    .viewer-heading { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+    .viewer-heading h2 { font-size: 22px; }
+    .viewer-heading .status { margin-left: auto; }
+    .viewer-pending { padding: 20px; border: 1px dashed #c5cec2; border-radius: 12px; background: #f8f8f4; }
+    .viewer-reference { display: block; width: 100%; max-width: 580px; max-height: 700px; margin-top: 18px; object-fit: contain; object-position: top left; border: 1px solid #d4d6ce; }
+    .asset-viewer .source-card { border: 0; padding: 0; background: transparent; }
+    .asset-viewer .source-card h3 { display: none; }
+    .asset-viewer .sample { width: min(100%, 220px); height: auto; aspect-ratio: 1; }
+    .asset-viewer .comparison { gap: 24px; align-items: flex-start; }
+    .asset-viewer .comparison figcaption { font-size: 14px; font-weight: 600; }
+    .asset-viewer .source-image { max-width: 620px; }
+    .catalog-controls { display: grid; gap: 8px; margin: 12px 0; }
+    .catalog-controls input { min-height: 36px; padding: 7px 10px; border: 1px solid #bac9bc; border-radius: 8px; background: white; color: #293a36; font: inherit; font-size: 13px; }
+    .status-filters { display: flex; gap: 3px; }
+    .status-filters button { flex: 1; min-width: 0; padding: 6px 2px; border: 1px solid #bac9bc; border-radius: 5px; background: white; color: #52645d; font: inherit; font-size: 11px; cursor: pointer; }
+    .status-filters button[aria-pressed="true"] { background: #365e49; border-color: #365e49; color: white; }
+    .catalog-summary { display: none; }
+    .catalog-list { display: grid; align-content: start; gap: 1px; max-height: 72vh; overflow-y: auto; }
+    .folder { min-width: 0; }
+    .folder > summary { display: flex; align-items: center; gap: 6px; padding: 6px 5px; cursor: pointer; list-style: none; font-weight: 600; }
+    .folder > summary::-webkit-details-marker { display: none; }
+    .folder-chevron { width: 14px; height: 14px; flex: none; color: #687b70; transition: transform 140ms ease; }
+    .folder[open] > summary .folder-chevron { transform: rotate(90deg); }
+    .folder-count { margin-left: auto; color: #6c7a70; font-size: 11px; font-weight: 500; text-align: right; }
+    .folder-children { padding-left: 15px; display: grid; gap: 1px; }
+    .folder.chapter > summary { font-size: 13px; }
+    .catalog-item { display: flex; align-items: center; gap: 8px; min-width: 0; width: 100%; padding: 5px 8px; border: 0; border-radius: 5px; background: transparent; color: #293a36; font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .catalog-item:hover, .catalog-item.active { background: #e5eee5; }
+    .catalog-item.active { color: #204833; font-weight: 700; }
+    .catalog-item-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .status-dot { width: 8px; height: 8px; flex: none; border-radius: 50%; background: #c75d56; }
+    .status-dot.review { background: #d9a23c; }
+    .status-dot.generated { background: #4c9a69; }
+    .status { padding: 3px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .status.ready { background: #dbebdf; color: #25583f; }
+    .status.pending { background: #efece2; color: #756949; }
+    .status.review { background: #f6e4bd; color: #80561c; }
+    .mark-reviewed { margin: -4px 0 18px; border: 1px solid #365e49; border-radius: 6px; background: #365e49; padding: 7px 12px; color: white; font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+    .cell-preview { display: grid; gap: 9px; margin-top: 22px; }
+    .cell-preview label { font-size: 12px; color: #52645d; }
+    .cell-preview select { margin-left: 8px; padding: 4px 7px; border: 1px solid #bac9bc; border-radius: 5px; background: white; }
+    .preview-cell { position: relative; width: 140px; height: 140px; border: 2px solid #9baaa5; background: #e9e4d8 center / 100% 100%; overflow: visible; }
+    .preview-cell img { position: absolute; width: 115%; height: 115%; left: -7.5%; top: -7.5%; object-fit: contain; }
+    .preview-cell.edge-preview img { width: 100%; height: 45%; left: 0; top: -22.5%; }
+    .catalog-empty { padding: 16px; color: #6c7a70; font-size: 13px; }
+    .sources { margin-top: 28px; }
+    .sources > p { margin: 6px 0 16px; }
+    .source-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .source-card { min-width: 0; padding: 12px; border: 1px solid #cdd5cb; border-radius: 12px; background: #f8f8f4; }
+    .source-card h3 { margin: 0 0 9px; font-size: 15px; }
+    .source-image { position: relative; width: 100%; max-width: 310px; margin: 8px auto 0; }
+    .source-image img { display: block; width: 100%; height: auto; }
+    .crop-box { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); border: 3px solid #e74f35; box-shadow: 0 0 0 2px white, 0 0 0 4px #e74f35; pointer-events: none; }
+    .source-card p { margin-top: 9px; font-size: 12px; }
+    .source-card a { color: #365e49; }
+    .comparison { display: flex; gap: 10px; margin-bottom: 12px; }
+    .comparison figure { margin: 0; min-width: 0; flex: 1; }
+    .comparison figcaption { margin-bottom: 5px; color: #52645d; font-size: 12px; }
+    .sample { position: relative; width: 112px; height: 112px; overflow: hidden; border: 2px solid #b7c2b6; border-radius: 2px; background-color: #f2eee5; }
+    .sample.book { background-image: var(--photo); background-repeat: no-repeat; background-size: 1152px 2048px; background-position: var(--crop); }
+    .sample.terrain img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    .sample.object { background: #e9e4d8; }
+    .sample.object img { position: absolute; width: 190%; height: auto; max-width: none; left: -45%; top: -9%; }
+    .sample.object.cart-preview img { top: -20%; }
+    .sample.object.fit-preview img { width: 100%; height: 100%; left: 0; top: 0; object-fit: contain; }
+    .sample.object.raft-preview img { width: 145%; left: -22%; top: -16%; }
+    .sample.existing img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .sample.area img { display: block; width: 100%; height: 100%; object-fit: contain; }
+    .sample.area img[src$="frigate-v2.png"], .ship-art[src$="frigate-v2.png"] { clip-path: polygon(3% 13%, 10% 5%, 27% 5%, 31% 12%, 62% 12%, 67% 5%, 82% 5%, 95% 15%, 100% 40%, 100% 60%, 95% 85%, 82% 95%, 67% 95%, 62% 88%, 31% 88%, 27% 95%, 10% 95%, 3% 87%, 0 70%, 0 30%); }
+    .ship-preview { display: grid; gap: 12px; margin-top: 20px; justify-items: start; }
+    .ship-preview-controls { display: flex; gap: 7px; flex-wrap: wrap; }
+    .ship-preview-controls button { border: 1px solid #bac9bc; border-radius: 6px; background: white; padding: 6px 10px; color: #293a36; font: inherit; font-size: 12px; cursor: pointer; }
+    .ship-preview-controls button[aria-pressed="true"] { background: #365e49; border-color: #365e49; color: white; }
+    .ship-preview-stage { max-width: 100%; overflow-x: auto; padding: 32px 36px; }
+    .ship-board { position: relative; background: #a9bec3 url('assets/water-v1.png') center / 58px 58px; border: 2px solid #293a36; }
+    .ship-board > .ship-art { position: absolute; left: 50%; top: 50%; max-width: none; object-fit: fill; transform: translate(-50%, -50%) rotate(var(--rotation)); cursor: grab; touch-action: none; user-select: none; }
+    .ship-board > .ship-art:active { cursor: grabbing; }
+    .ship-board > .ship-grid { position: absolute; inset: 0; z-index: 1; display: grid; pointer-events: none; }
+    .ship-grid-cell { width: 58px; height: 58px; box-sizing: border-box; border: 2px dashed #174b3bd9; box-shadow: inset 0 0 0 1px #fff9; background: #ffffff12; }
+    .ship-board > .ship-cell-focus { position: absolute; z-index: 2; width: 58px; height: 58px; box-shadow: inset 0 0 0 3px #f8d168; pointer-events: none; }
+    .ship-board > .ship-item { position: absolute; z-index: 3; width: 72px; height: 72px; object-fit: contain; transform: translate(-7px, -7px); pointer-events: none; }
+    .ship-cell-picker { display: grid; gap: 3px; }
+    .ship-cell-picker button { width: 32px; height: 32px; border: 1px solid #79958a; border-radius: 4px; background: #e5efea; color: #293a36; font: inherit; font-size: 13px; cursor: pointer; }
+    .ship-cell-picker button[aria-pressed="true"] { background: #365e49; border-color: #365e49; color: white; }
+    .ship-cell-picker button img { display: block; width: 25px; height: 25px; object-fit: contain; }
+    .ship-picker-wrap { display: grid; gap: 5px; font-size: 12px; color: #52645d; }
+    .ship-picker-wrap label { display: flex; align-items: center; gap: 7px; }
+    .ship-picker-wrap select { max-width: 220px; padding: 5px; border: 1px solid #bac9bc; border-radius: 5px; font: inherit; color: #293a36; background: white; }
+    .ship-alignment { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+    .ship-alignment label { display: flex; gap: 5px; align-items: center; font-size: 12px; color: #52645d; }
+    .ship-alignment input { width: 58px; padding: 5px; border: 1px solid #bac9bc; border-radius: 5px; font: inherit; color: #293a36; }
+    .ship-alignment button { border: 1px solid #bac9bc; border-radius: 6px; background: white; padding: 5px 9px; font: inherit; font-size: 12px; cursor: pointer; }
+    .ship-preview small { color: #52645d; }
+    .source-card details { margin-top: 9px; }
+    .source-card summary { cursor: pointer; color: #365e49; font-size: 12px; }
+    @media (max-width: 920px) { .boards { grid-template-columns: 1fr; } }
+    @media (max-width: 900px) { .folder.chapter .folder-count { display: none; } .folder-count { font-size: 10px; } }
+    @media (max-width: 600px) { .workspace { grid-template-columns: 1fr; } .catalog { border-right: 0; border-bottom: 1px solid #cdd5cb; } .catalog-list { max-height: 260px; } }
+    @media (max-width: 700px) { .source-grid { grid-template-columns: 1fr; } .asset-viewer .comparison { gap: 12px; } .asset-viewer .sample { height: 150px; } }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Murdoku asset study</h1>
+  <p class="lead">Square terrain tiles and transparent object sprites, compared directly with the photographed book art below. The catalog tracks the remaining art across both volumes.</p>
+  <section class="boards">
+    <div class="panel">
+      <div class="panel-head"><h2>Map with first-pass assets</h2><span>Two terrains · two objects</span></div>
+      <div class="board-wrap"><div class="board map" id="map">
+        <img class="generated-sprite horse" src="assets/horse-v1.png" alt="Generated horse sprite" />
+        <img class="generated-sprite cart" src="assets/mine-cart-v2.png" alt="Generated mine cart sprite" />
+        <div class="map-label" style="left:10px;top:180px">STONE</div>
+        <div class="map-label" style="left:218px;top:178px">PLAINS</div>
+      </div></div>
+      <p class="caption">Terrain fills every square cell. Objects have transparent rectangular image bounds, with their own contours and shadows; no round crop mask.</p>
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Deduction diagram</h2><span>Volume 2 symbols</span></div>
+      <div class="board-wrap"><div class="board diagram" id="diagram"></div></div>
+      <p class="caption">Filled cells block people. A rounded square marks an occupiable object, even though the furniture drawing is absent here.</p>
+    </div>
+  </section>
+  <div class="legend"><span class="key"><i class="swatch blocked"></i>Cannot occupy</span><span class="key"><i class="swatch occupiable"></i>Can occupy object</span><span class="key"><i class="swatch"></i>Open floor</span></div>
+  <p class="note"><strong>Working set:</strong> these are visual candidates, not replacements in the game. Compare each with its source and tell me what to adjust. Shared object names appear once in the catalog; chapter-specific versions are listed separately when their art differs.</p>
+  <section class="workspace" aria-label="Asset directory and preview"><aside class="catalog" aria-labelledby="catalog-title">
+    <h2 id="catalog-title">Assets</h2>
+    <div class="catalog-controls">
+      <input id="asset-search" type="search" placeholder="Search assets" aria-label="Search assets">
+      <div class="status-filters" role="group" aria-label="Filter assets by status">
+        <button type="button" data-status="all" aria-pressed="true">All</button>
+        <button type="button" data-status="generated" aria-pressed="true">Generated</button>
+        <button type="button" data-status="review" aria-pressed="true">Reviewing</button>
+        <button type="button" data-status="pending" aria-pressed="true">Missing</button>
+      </div>
+    </div>
+    <div class="catalog-summary" id="catalog-summary" aria-live="polite"></div>
+    <div class="catalog-list" id="catalog-list"></div>
+  </aside><article class="asset-viewer" id="asset-viewer" aria-live="polite"></article></section>
+  <section class="sources" aria-labelledby="sources-title">
+    <h2 id="sources-title">Compare each asset with the book</h2>
+    <p>The left sample is a square excerpt of the photographed page; the right sample is the new asset at roughly one-cell size. Expand any source photo to see the excerpt in context. The red boxes mark comparison regions, not pixels copied into the new assets.</p>
+    <div class="source-grid">
+      <div class="source-card" id="asset-stone-brick">
+        <h3>Stone brick terrain</h3>
+        <div class="comparison"><figure><figcaption>Book · King's Room floor</figcaption><div class="sample book" style="--photo:url('../reference/volume-2/01-middle-ages-full-map.jpeg');--crop:-828px -565px" role="img" aria-label="Book stone-brick floor excerpt"></div></figure><figure><figcaption>New square tile</figcaption><div class="sample terrain"><img src="assets/stone-floor-v1.png" alt="Generated square stone-brick terrain tile"></div></figure></div>
+        <details><summary>Show original page and marked sample</summary><div class="source-image" style="--x:71.9%;--y:27.6%;--w:9.7%;--h:5.5%"><img src="../reference/volume-2/01-middle-ages-full-map.jpeg" alt="Full Middle Ages map photograph with stone floor sample marked" loading="lazy"><span class="crop-box" aria-hidden="true"></span></div><p><a href="../reference/volume-2/01-middle-ages-full-map.jpeg" target="_blank">Open full-size photo</a></p></details>
+      </div>
+      <div class="source-card" id="asset-grass">
+        <h3>Grass terrain</h3>
+        <div class="comparison"><figure><figcaption>Book · Plains floor</figcaption><div class="sample book" style="--photo:url('../reference/volume-2/02-wild-west-full-map.jpeg');--crop:-900px -385px" role="img" aria-label="Book grass floor excerpt"></div></figure><figure><figcaption>New square tile</figcaption><div class="sample terrain"><img src="assets/grass-floor-v2.png" alt="Generated square grass terrain tile"></div></figure></div>
+        <details><summary>Show original page and marked sample</summary><div class="source-image" style="--x:78.1%;--y:18.8%;--w:9.7%;--h:5.5%"><img src="../reference/volume-2/02-wild-west-full-map.jpeg" alt="Full Wild West map photograph with grass sample marked" loading="lazy"><span class="crop-box" aria-hidden="true"></span></div><p><a href="../reference/volume-2/02-wild-west-full-map.jpeg" target="_blank">Open full-size photo</a></p></details>
+      </div>
+      <div class="source-card" id="asset-horse">
+        <h3>Horse object</h3>
+        <div class="comparison"><figure><figcaption>Book · Stables</figcaption><div class="sample book" style="--photo:url('../reference/volume-2/01-middle-ages-full-map.jpeg');--crop:-795px -775px" role="img" aria-label="Book horse excerpt"></div></figure><figure><figcaption>New transparent sprite</figcaption><div class="sample object"><img src="assets/horse-v1.png" alt="Generated horse sprite with transparent background and shadow"></div></figure></div>
+        <details><summary>Show original page and marked sample</summary><div class="source-image" style="--x:69%;--y:37.8%;--w:9.7%;--h:5.5%"><img src="../reference/volume-2/01-middle-ages-full-map.jpeg" alt="Full Middle Ages map photograph with horse marked" loading="lazy"><span class="crop-box" aria-hidden="true"></span></div><p><a href="../reference/volume-2/01-middle-ages-full-map.jpeg" target="_blank">Open full-size photo</a></p></details>
+      </div>
+      <div class="source-card" id="asset-mine-cart">
+        <h3>Mine cart object</h3>
+        <div class="comparison"><figure><figcaption>Book · Explosives</figcaption><div class="sample book" style="--photo:url('../reference/volume-2/02-wild-west-full-map.jpeg');--crop:-185px -625px" role="img" aria-label="Book mine cart excerpt"></div></figure><figure><figcaption>New transparent sprite</figcaption><div class="sample object cart-preview"><img src="assets/mine-cart-v2.png" alt="Generated mine cart sprite with transparent background and shadow"></div></figure></div>
+        <details><summary>Show original page and marked sample</summary><div class="source-image" style="--x:16.1%;--y:30.5%;--w:9.7%;--h:5.5%"><img src="../reference/volume-2/02-wild-west-full-map.jpeg" alt="Full Wild West map photograph with mine cart marked" loading="lazy"><span class="crop-box" aria-hidden="true"></span></div><p><a href="../reference/volume-2/02-wild-west-full-map.jpeg" target="_blank">Open full-size photo</a></p></details>
+      </div>
+    </div>
+  </section>
+</main>
+<script>
+  const map = document.querySelector('#map');
+  const diagram = document.querySelector('#diagram');
+  const blocked = new Set([2, 5, 9, 11, 12, 19, 25, 29]);
+  const occupiable = new Set([0, 8, 15, 17, 22, 28]);
+  const people = new Map([[6, 'B'], [22, 'V']]);
+  map.insertAdjacentHTML('afterbegin', '<div class="tile"></div>'.repeat(30));
+  for (let index = 0; index < 30; index++) {
+    const diagramCell = document.createElement('div');
+    diagramCell.className = `tile ${blocked.has(index) ? 'blocked' : ''} ${occupiable.has(index) ? 'occupiable' : ''} ${people.has(index) ? 'person' : ''} ${index === 22 ? 'victim' : ''} ${index === 7 || index === 23 ? 'x' : ''}`;
+    if (people.has(index)) diagramCell.dataset.person = people.get(index);
+    diagram.append(diagramCell);
+  }
+
+  // One entry per distinct visual asset. Repeated objects within a chapter share an entry.
+  const assets = [];
+  const add = (volume, chapter, category, names) => names.split('|').forEach(name => assets.push({ volume, chapter, category, name }));
+  add(1, 'Classic', 'terrain', 'Room floor fills|Hallway floor');
+  add(1, 'Classic', 'object', 'Classic chair|Classic bed|Carpet|Desk|Table|TV|Plant|Bookcase / shelf');
+  add(1, 'Classic', 'edge', 'Window');
+  add(2, 'Middle Ages', 'terrain', 'Stone brick|Noble timber floor|King’s Room brick floor|Dungeon stone|Inner yard earth|Rampart cobblestone');
+  add(2, 'Middle Ages', 'object', 'Horse|Mud puddle|Weapons rack|Jar|Boar|Cow|Medieval tree|Statue|Medieval chair|Medieval bed|Barrel|Crate|Medieval table|Bookcase|Time machine');
+  add(2, 'Middle Ages', 'area', 'Noble area border and crown');
+  add(2, 'Wild West', 'terrain', 'Plains grass|Ranch hay|Mine rock|Wild West brick floor|Wild West wood floor');
+  add(2, 'Wild West', 'object', 'Mine cart|Gold ore|Safe|Hay bale|Dynamite|Sack|Coal|Register|Cactus');
+  add(2, 'Wild West', 'edge', 'Door');
+  add(2, 'Piracy', 'terrain', 'Water|Beach sand|Island grass|Ship deck');
+  add(2, 'Piracy', 'object', 'Raft|Hammock|Palm tree|Cannon|Barrel|Chest|Rope|Crate|Shark|Boulder');
+  add(2, 'Piracy', 'area', 'Sloop|Frigate|Galleon');
+  add(2, 'Stone Age', 'terrain', 'Camp ground|Field ground|Cavern floor');
+  add(2, 'Stone Age', 'object', 'Stone Age bed|Stone Age tree|Fire|Boar|Bones|Sabertooth');
+  add(2, 'Stone Age', 'cell', 'Hunter|Fisher|Toolmaker|Gatherer|Wolf tamer');
+  add(2, 'Ancient Egypt', 'terrain', 'Yard vegetation|Weaving room floor|Desert sand|Royal stone floor');
+  add(2, 'Ancient Egypt', 'object', 'Camel|Boat|Cat|Shrub|Palm tree|Pillar|Statue|Basket|Crocodile|Obelisk|Sarcophagus');
+  add(2, 'Ancient Egypt', 'cell', 'Glyph of Anubis|Glyph of Ra');
+  const ready = new Map([
+    ['1|Classic|object|Classic chair', 'classic-chair'],
+    ['2|Middle Ages|terrain|Stone brick', 'stone-brick'],
+    ['2|Middle Ages|object|Horse', 'horse'],
+    ['2|Middle Ages|object|Jar', 'jar'],
+    ['2|Middle Ages|object|Medieval chair', 'medieval-chair'],
+    ['2|Wild West|terrain|Plains grass', 'grass'],
+    ['2|Wild West|object|Mine cart', 'mine-cart'],
+    ['2|Piracy|terrain|Water', 'water'],
+    ['2|Piracy|terrain|Beach sand', 'beach-sand'],
+    ['2|Piracy|object|Raft', 'raft'],
+    ['2|Stone Age|terrain|Field ground', 'field-ground'],
+    ['2|Middle Ages|terrain|Noble timber floor', 'noble-timber'],
+    ['2|Wild West|terrain|Ranch hay', 'ranch-hay'],
+    ['2|Wild West|object|Cactus', 'cactus'],
+    ['2|Piracy|object|Palm tree', 'palm-tree'],
+    ['2|Piracy|object|Chest', 'chest'],
+    ['2|Middle Ages|terrain|King’s Room brick floor', 'royal-stone'],
+    ['2|Middle Ages|object|Barrel', 'medieval-barrel'],
+    ['2|Middle Ages|object|Weapons rack', 'weapons-rack'],
+    ['2|Middle Ages|object|Boar', 'medieval-boar'],
+    ['2|Middle Ages|object|Cow', 'medieval-cow'],
+    ['2|Middle Ages|object|Statue', 'medieval-statue'],
+    ['2|Wild West|terrain|Mine rock', 'mine-rock'],
+    ['2|Wild West|object|Gold ore', 'gold-ore'],
+    ['2|Wild West|object|Hay bale', 'hay-bale'],
+    ['2|Wild West|object|Dynamite', 'dynamite'],
+    ['2|Wild West|object|Sack', 'sack'],
+    ['2|Wild West|object|Coal', 'coal'],
+    ['2|Wild West|edge|Door', 'saloon-door'],
+    ['2|Piracy|terrain|Ship deck', 'ship-deck'],
+    ['2|Piracy|object|Cannon', 'cannon'],
+    ['2|Stone Age|terrain|Camp ground', 'camp-ground'],
+    ['2|Ancient Egypt|object|Cat', 'egypt-cat'],
+    ['2|Piracy|area|Sloop', 'sloop'],
+    ['2|Piracy|area|Frigate', 'frigate'],
+    ['2|Piracy|area|Galleon', 'galleon'],
+    ['2|Stone Age|object|Stone Age bed', 'stone-age-bed'],
+    ['2|Stone Age|object|Stone Age tree', 'stone-age-tree'],
+    ['2|Stone Age|object|Fire', 'stone-age-fire'],
+    ['2|Stone Age|object|Bones', 'stone-age-bones'],
+    ['2|Stone Age|object|Boar', 'stone-age-boar'],
+    ['2|Stone Age|object|Sabertooth', 'stone-age-sabertooth'],
+    ['2|Ancient Egypt|object|Camel', 'egypt-camel'],
+    ['2|Ancient Egypt|object|Boat', 'egypt-boat'],
+    ['2|Ancient Egypt|object|Palm tree', 'egypt-palm-tree'],
+    ['2|Ancient Egypt|object|Pillar', 'egypt-pillar'],
+    ['2|Ancient Egypt|object|Statue', 'egypt-statue'],
+    ['2|Ancient Egypt|object|Sarcophagus', 'egypt-sarcophagus'],
+    ['2|Ancient Egypt|object|Shrub', 'egypt-shrub'],
+    ['2|Ancient Egypt|object|Basket', 'egypt-basket'],
+    ['2|Ancient Egypt|object|Crocodile', 'egypt-crocodile'],
+    ['2|Ancient Egypt|object|Obelisk', 'egypt-obelisk'],
+  ]);
+  const keyFor = asset => `${asset.volume}|${asset.chapter}|${asset.category}|${asset.name}`;
+  const statusKey = 'murdoku-asset-review-v2';
+  const reviewDefaults = new Set();
+  const newReviewKeys = new Set();
+  let savedStatuses = {};
+  try { savedStatuses = JSON.parse(localStorage.getItem(statusKey) || '{}') || {}; } catch { savedStatuses = {}; }
+  const statusFor = asset => ready.has(keyFor(asset))
+    ? (savedStatuses[keyFor(asset)] === 'generated' ? 'generated' : reviewDefaults.has(asset.name) || newReviewKeys.has(keyFor(asset)) ? 'review' : 'generated')
+    : 'pending';
+  let selectedKey = '2|Piracy|terrain|Water';
+  const catalogList = document.querySelector('#catalog-list');
+  const catalogSummary = document.querySelector('#catalog-summary');
+  const visibleStatuses = new Set(['generated', 'review', 'pending']);
+  const statusFilters = document.querySelector('.status-filters');
+  function syncStatusFilters() {
+    statusFilters.querySelectorAll('button').forEach(button => {
+      button.setAttribute('aria-pressed', String(button.dataset.status === 'all'
+        ? visibleStatuses.size === 3 : visibleStatuses.has(button.dataset.status)));
+    });
+  }
+  statusFilters.addEventListener('click', event => {
+    const button = event.target.closest('button[data-status]');
+    if (!button) return;
+    if (button.dataset.status === 'all') {
+      const allSelected = visibleStatuses.size === 3;
+      visibleStatuses.clear();
+      if (!allSelected) ['generated', 'review', 'pending'].forEach(status => visibleStatuses.add(status));
+    } else if (visibleStatuses.has(button.dataset.status)) visibleStatuses.delete(button.dataset.status);
+    else visibleStatuses.add(button.dataset.status);
+    syncStatusFilters();
+    renderCatalog();
+  });
+  const folderNames = { terrain: 'Terrain', object: 'Objects', edge: 'Edges', cell: 'Cell symbols', area: 'Area styles' };
+  const openFolders = new Set(['terrain', 'object', 'terrain|Piracy']);
+  function makeFolder(key, label, count, generated, children, isChapter, searching) {
+    const folder = document.createElement('details');
+    folder.className = `folder${isChapter ? ' chapter' : ''}`;
+    folder.open = searching || openFolders.has(key);
+    folder.addEventListener('toggle', () => {
+      if (folder.open) openFolders.add(key);
+      else openFolders.delete(key);
+    });
+    const summary = document.createElement('summary');
+    const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    chevron.setAttribute('viewBox', '0 0 24 24'); chevron.setAttribute('fill', 'none'); chevron.setAttribute('stroke', 'currentColor');
+    chevron.setAttribute('stroke-width', '2'); chevron.setAttribute('stroke-linecap', 'round'); chevron.setAttribute('stroke-linejoin', 'round');
+    chevron.setAttribute('aria-hidden', 'true'); chevron.classList.add('folder-chevron');
+    const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', 'm9 18 6-6-6-6'); chevron.append(path);
+    const title = document.createElement('span'); title.textContent = label;
+    const counts = document.createElement('span'); counts.className = 'folder-count'; counts.textContent = `${generated}/${count}`;
+    summary.append(chevron, title, counts);
+    const body = document.createElement('div'); body.className = 'folder-children'; body.append(...children);
+    folder.append(summary, body);
+    return folder;
+  }
+  function renderCatalog() {
+    const query = document.querySelector('#asset-search').value.trim().toLowerCase();
+    const filtered = assets.filter(asset => {
+      return visibleStatuses.has(statusFor(asset))
+        && `${asset.name} ${asset.chapter} ${folderNames[asset.category]}`.toLowerCase().includes(query);
+    });
+    catalogSummary.textContent = `${filtered.length}/${assets.length}`;
+    catalogList.replaceChildren();
+    if (!filtered.length) {
+      const empty = document.createElement('div'); empty.className = 'catalog-empty'; empty.textContent = 'No assets match these filters.'; catalogList.append(empty); return;
+    }
+    for (const category of ['terrain', 'object', 'edge', 'cell', 'area']) {
+      const categoryAssets = filtered.filter(asset => asset.category === category);
+      if (!categoryAssets.length) continue;
+      const chapterFolders = [];
+      const chapters = [...new Set(categoryAssets.map(asset => asset.chapter))];
+      for (const chapter of chapters) {
+        const chapterAssets = categoryAssets.filter(asset => asset.chapter === chapter);
+        const items = chapterAssets.map(asset => {
+          const row = document.createElement('button'); row.type = 'button'; row.className = `catalog-item${selectedKey === keyFor(asset) ? ' active' : ''}`;
+          row.dataset.assetKey = keyFor(asset);
+          row.title = `${asset.name} · ${statusFor(asset)}`;
+          row.setAttribute('aria-pressed', String(selectedKey === keyFor(asset)));
+          const dot = document.createElement('span'); dot.className = `status-dot ${statusFor(asset)}`; dot.setAttribute('aria-hidden', 'true');
+          const name = document.createElement('span'); name.className = 'catalog-item-name'; name.textContent = asset.name;
+          row.append(dot, name);
+          return row;
+        });
+        chapterFolders.push(makeFolder(`${category}|${chapter}`, chapter, chapterAssets.length, chapterAssets.filter(asset => statusFor(asset) === 'generated').length, items, true, !!query));
+      }
+      catalogList.append(makeFolder(category, folderNames[category], categoryAssets.length, categoryAssets.filter(asset => statusFor(asset) === 'generated').length, chapterFolders, false, !!query));
+    }
+  }
+  document.querySelector('#asset-search').addEventListener('input', renderCatalog);
+  catalogList.addEventListener('click', event => {
+    const row = event.target.closest('.catalog-item');
+    if (!row) return;
+    selectedKey = row.dataset.assetKey;
+    catalogList.querySelectorAll('.catalog-item').forEach(item => {
+      const active = item.dataset.assetKey === selectedKey;
+      item.classList.toggle('active', active);
+      item.setAttribute('aria-pressed', String(active));
+    });
+    renderViewer();
+  });
+  renderCatalog();
+
+  const comparisons = [
+    { id: 'water', name: 'Water terrain', book: '03-piracy-full-map.jpeg', location: 'Piracy · Water', crop: [445, 572], image: 'water-v1.png', kind: 'terrain' },
+    { id: 'beach-sand', name: 'Beach sand terrain', book: '03-piracy-full-map.jpeg', location: 'Piracy · island sand', crop: [213, 390], image: 'sand-v1.png', kind: 'terrain' },
+    { id: 'field-ground', name: 'Field ground terrain', book: '04-stone-age-example.jpeg', location: 'Stone Age · Field', crop: [948, 657], image: 'stone-age-field-v1.png', kind: 'terrain' },
+    { id: 'raft', name: 'Raft object', book: '03-piracy-full-map.jpeg', location: 'Piracy · island raft', crop: [730, 405], image: 'raft-v1.png', kind: 'object', preview: 'raft-preview' },
+    { id: 'jar', name: 'Jar object', book: '01-middle-ages-example.jpeg', location: 'Middle Ages · Servant’s Quarters', crop: [930, 780], image: 'jar-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'medieval-chair', name: 'Medieval chair object', book: '01-middle-ages-full-map.jpeg', location: 'Middle Ages · Chapel', crop: [325, 785], image: 'medieval-chair-v2.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'noble-timber', name: 'Noble timber floor', book: '01-middle-ages-full-map.jpeg', location: 'Middle Ages · noble room', crop: [760, 420], image: 'noble-timber-v1.png', kind: 'terrain' },
+    { id: 'ranch-hay', name: 'Ranch hay', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Ranch', crop: [840, 240], image: 'ranch-hay-v1.png', kind: 'terrain' },
+    { id: 'cactus', name: 'Cactus object', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Plains', crop: [140, 220], image: 'cactus-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'palm-tree', name: 'Palm tree object', book: '03-piracy-full-map.jpeg', location: 'Piracy · island', crop: [190, 190], image: 'palm-tree-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'chest', name: 'Chest object', book: '03-piracy-full-map.jpeg', location: 'Piracy · island', crop: [445, 920], image: 'chest-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'royal-stone', name: 'King’s Room brick floor', book: '01-middle-ages-full-map.jpeg', location: 'Middle Ages · King’s Room', crop: [835, 625], image: 'royal-stone-v1.png', kind: 'terrain' },
+    { id: 'medieval-barrel', name: 'Barrel object', book: '01-middle-ages-full-map.jpeg', location: 'Middle Ages · outer wall', crop: [950, 500], image: 'medieval-barrel-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'weapons-rack', name: 'Weapons rack object', book: '01-middle-ages-full-map.jpeg', location: 'Middle Ages · Armory', crop: [395, 460], image: 'weapons-rack-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'medieval-boar', name: 'Boar object', book: '01-middle-ages-rules.jpeg', location: 'Middle Ages · objects', crop: [645, 1750], image: 'medieval-boar-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'medieval-cow', name: 'Cow object', book: '01-middle-ages-rules.jpeg', location: 'Middle Ages · objects', crop: [790, 1750], image: 'medieval-cow-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'medieval-statue', name: 'Statue object', book: '01-middle-ages-rules.jpeg', location: 'Middle Ages · objects', crop: [965, 1750], image: 'medieval-statue-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'mine-rock', name: 'Mine rock terrain', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Gold Mine', crop: [520, 800], image: 'mine-rock-v1.png', kind: 'terrain' },
+    { id: 'gold-ore', name: 'Gold ore object', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Gold Mine', crop: [345, 610], image: 'gold-ore-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'hay-bale', name: 'Hay bale object', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Ranch', crop: [780, 220], image: 'hay-bale-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'dynamite', name: 'Dynamite object', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Explosives', crop: [225, 490], image: 'dynamite-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'sack', name: 'Sack object', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Storage', crop: [480, 570], image: 'sack-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'coal', name: 'Coal object', book: '02-wild-west-full-map.jpeg', location: 'Wild West · Gold Mine', crop: [600, 825], image: 'coal-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'saloon-door', name: 'Door edge', book: '02-wild-west-rules.jpeg', location: 'Wild West · door icon', crop: [795, 1740], image: 'saloon-door-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'ship-deck', name: 'Ship deck terrain', book: '03-piracy-full-map.jpeg', location: 'Piracy · Sloop B', crop: [680, 680], image: 'ship-deck-v1.png', kind: 'terrain' },
+    { id: 'cannon', name: 'Cannon object', book: '03-piracy-rules.jpeg', location: 'Piracy · cannon icon', crop: [370, 1640], image: 'cannon-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'camp-ground', name: 'Camp ground terrain', book: '04-stone-age-example.jpeg', location: 'Stone Age · Camp', crop: [895, 445], image: 'camp-ground-v1.png', kind: 'terrain' },
+    { id: 'stone-age-bed', name: 'Stone Age bed object', book: '04-stone-age-rules.jpeg', location: 'Stone Age · objects', crop: [170, 1750], image: 'stone-age-bed-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'stone-age-tree', name: 'Stone Age tree object', book: '04-stone-age-rules.jpeg', location: 'Stone Age · objects', crop: [420, 1750], image: 'stone-age-tree-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'stone-age-fire', name: 'Fire object', book: '04-stone-age-rules.jpeg', location: 'Stone Age · objects', crop: [550, 1750], image: 'stone-age-fire-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'stone-age-bones', name: 'Bones object', book: '04-stone-age-rules.jpeg', location: 'Stone Age · objects', crop: [850, 1750], image: 'stone-age-bones-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'stone-age-boar', name: 'Boar object', book: '04-stone-age-rules.jpeg', location: 'Stone Age · objects', crop: [680, 1750], image: 'stone-age-boar-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'stone-age-sabertooth', name: 'Sabertooth object', book: '04-stone-age-rules.jpeg', location: 'Stone Age · objects', crop: [1010, 1750], image: 'stone-age-sabertooth-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-cat', name: 'Cat object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · cat icon', crop: [530, 1450], image: 'egypt-cat-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-shrub', name: 'Shrub object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [35, 1645], image: 'egypt-shrub-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-basket', name: 'Basket object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [450, 1645], image: 'egypt-basket-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-crocodile', name: 'Crocodile object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [575, 1645], image: 'egypt-crocodile-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-obelisk', name: 'Obelisk object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [720, 1645], image: 'egypt-obelisk-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-camel', name: 'Camel object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [140, 1450], image: 'egypt-camel-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-boat', name: 'Boat object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [350, 1450], image: 'egypt-boat-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-palm-tree', name: 'Palm tree object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [170, 1645], image: 'egypt-palm-tree-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-pillar', name: 'Pillar object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [300, 1645], image: 'egypt-pillar-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-statue', name: 'Statue object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [385, 1645], image: 'egypt-statue-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'egypt-sarcophagus', name: 'Sarcophagus object', book: '05-egypt-rules.jpeg', location: 'Ancient Egypt · objects', crop: [960, 1645], image: 'egypt-sarcophagus-v1.png', kind: 'object', preview: 'fit-preview' },
+    { id: 'sloop', name: 'Sloop · 1 × 2', book: '03-piracy-rules.jpeg', location: 'Piracy · ship sizes', crop: [235, 810], image: 'sloop-v2.png', kind: 'area' },
+    { id: 'frigate', name: 'Frigate · 2 × 3', book: '03-piracy-rules.jpeg', location: 'Piracy · ship sizes', crop: [495, 800], image: 'frigate-v2.png', kind: 'area' },
+    { id: 'galleon', name: 'Galleon · 3 × 4', book: '03-piracy-rules.jpeg', location: 'Piracy · ship sizes', crop: [810, 790], image: 'galleon-v2.png', kind: 'area' },
+  ];
+  const sourceGrid = document.querySelector('.source-grid');
+  for (const item of comparisons) {
+    const [x, y] = item.crop;
+    const photo = `../reference/volume-2/${item.book}`;
+    const card = document.createElement('div'); card.className = 'source-card'; card.id = `asset-${item.id}`;
+    card.innerHTML = `<h3>${item.name}</h3>
+      <div class="comparison"><figure><figcaption>Book · ${item.location}</figcaption><div class="sample book" style="--photo:url('${photo}');--crop:-${x}px -${y}px" role="img" aria-label="Book excerpt for ${item.name}"></div></figure>
+      <figure><figcaption>New ${item.kind === 'terrain' ? 'square tile' : 'transparent sprite'}</figcaption><div class="sample ${item.kind} ${item.preview || ''}"><img src="assets/${item.image}" alt="Generated ${item.name}"></div></figure></div>
+      <details><summary>Show original page and marked sample</summary><div class="source-image" style="--x:${(x / 1152 * 100).toFixed(1)}%;--y:${(y / 2048 * 100).toFixed(1)}%;--w:9.7%;--h:5.5%"><img src="${photo}" alt="Original page for ${item.name}" loading="lazy"><span class="crop-box" aria-hidden="true"></span></div><p><a href="${photo}" target="_blank">Open full-size photo</a></p></details>`;
+    sourceGrid.append(card);
+  }
+  const classicChair = document.createElement('div'); classicChair.className = 'source-card'; classicChair.id = 'asset-classic-chair';
+  classicChair.innerHTML = `<h3>Classic chair object · Volume 1</h3>
+    <div class="comparison"><figure><figcaption>Existing game art</figcaption><div class="sample existing"><img src="../../public/objects/chair-front.png" alt="Existing Volume 1 chair art"></div></figure>
+    <figure><figcaption>New transparent sprite</figcaption><div class="sample object fit-preview"><img src="assets/chair-v1.png" alt="Generated classic upholstered chair"></div></figure></div>
+    <p>The original Volume 1 page photo is not in the saved reference set, so this uses the existing game art as the comparison for now.</p>`;
+  sourceGrid.append(classicChair);
+  const chapterPhotos = {
+    'Middle Ages': '01-middle-ages-full-map.jpeg',
+    'Wild West': '02-wild-west-full-map.jpeg',
+    'Piracy': '03-piracy-full-map.jpeg',
+    'Stone Age': '04-stone-age-example.jpeg',
+    'Ancient Egypt': '05-egypt-full-map.jpeg',
+  };
+  const terrainChoices = [
+    ['Stone brick', 'stone-floor-v1.png'],
+    ['Grass', 'grass-floor-v2.png'],
+    ['Water', 'water-v1.png'],
+    ['Beach sand', 'sand-v1.png'],
+    ['Field ground', 'stone-age-field-v1.png'],
+    ['Noble timber', 'noble-timber-v1.png'],
+    ['Ranch hay', 'ranch-hay-v1.png'],
+    ['King’s Room brick', 'royal-stone-v1.png'],
+    ['Mine rock', 'mine-rock-v1.png'],
+    ['Ship deck', 'ship-deck-v1.png'],
+    ['Camp ground', 'camp-ground-v1.png'],
+  ];
+  let selectedTerrain = terrainChoices[0][1];
+  const shipSizes = { Sloop: [1, 2], Frigate: [2, 3], Galleon: [3, 4] };
+  const assetViewer = document.querySelector('#asset-viewer');
+  function renderViewer() {
+    const asset = assets.find(item => keyFor(item) === selectedKey);
+    if (!asset) return;
+    const id = ready.get(selectedKey);
+    const path = document.createElement('div'); path.className = 'viewer-path'; path.textContent = `${folderNames[asset.category]} / ${asset.chapter}`;
+    const heading = document.createElement('div'); heading.className = 'viewer-heading';
+    const title = document.createElement('h2'); title.textContent = asset.name;
+    const state = statusFor(asset);
+    const statusLabel = document.createElement('span'); statusLabel.className = `status ${state === 'generated' ? 'ready' : state}`;
+    statusLabel.textContent = state === 'generated' ? 'Generated' : state === 'review' ? 'Review' : 'Pending';
+    heading.append(title, statusLabel);
+    assetViewer.replaceChildren(path, heading);
+    if (state === 'review') {
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'mark-reviewed'; button.textContent = 'Mark Reviewed';
+      button.addEventListener('click', () => {
+        savedStatuses[selectedKey] = 'generated';
+        localStorage.setItem(statusKey, JSON.stringify(savedStatuses));
+        renderCatalog(); renderViewer();
+      });
+      assetViewer.append(button);
+    }
+    if (id) {
+      const card = document.querySelector(`#asset-${id}`);
+      if (card) { const preview = card.cloneNode(true); preview.removeAttribute('id'); assetViewer.append(preview); }
+      if (asset.category === 'object' || asset.category === 'edge') {
+        const sprite = card?.querySelector('.comparison figure:nth-child(2) img');
+        if (sprite) {
+          const section = document.createElement('div'); section.className = 'cell-preview';
+          const label = document.createElement('label'); label.textContent = 'In a cell · terrain';
+          const select = document.createElement('select'); select.setAttribute('aria-label', 'Cell preview terrain');
+          for (const [name, file] of terrainChoices) {
+            const option = document.createElement('option'); option.value = file; option.textContent = name; select.append(option);
+          }
+          select.value = selectedTerrain;
+          const cell = document.createElement('div'); cell.className = `preview-cell${asset.category === 'edge' ? ' edge-preview' : ''}`; cell.style.backgroundImage = `url('assets/${selectedTerrain}')`;
+          const image = sprite.cloneNode(true); cell.append(image);
+          select.addEventListener('change', () => { selectedTerrain = select.value; cell.style.backgroundImage = `url('assets/${selectedTerrain}')`; });
+          label.append(select); section.append(label, cell); assetViewer.append(section);
+        }
+      }
+      if (asset.category === 'area' && shipSizes[asset.name]) {
+        const [shipRows, shipCols] = shipSizes[asset.name];
+        const section = document.createElement('div'); section.className = 'ship-preview';
+        const controls = document.createElement('div'); controls.className = 'ship-preview-controls';
+        const stage = document.createElement('div'); stage.className = 'ship-preview-stage';
+        const board = document.createElement('div'); board.className = 'ship-board';
+        const art = document.createElement('img'); art.className = 'ship-art'; art.src = `assets/${id}-v2.png`; art.alt = '';
+        const grid = document.createElement('div'); grid.className = 'ship-grid';
+        const pickerWrap = document.createElement('div'); pickerWrap.className = 'ship-picker-wrap';
+        const objectLabel = document.createElement('label'); objectLabel.textContent = 'Object';
+        const objectSelect = document.createElement('select'); objectSelect.setAttribute('aria-label', 'Ship preview object');
+        const objectChoices = [{ name: 'Chair', image: 'chair-v1.png' }, ...comparisons.filter(item => item.kind === 'object').map(item => ({ name: item.name.replace(/ object$/, ''), image: item.image }))];
+        for (const choice of objectChoices) { const option = document.createElement('option'); option.value = choice.image; option.textContent = choice.name; objectSelect.append(option); }
+        objectLabel.append(objectSelect); pickerWrap.append(objectLabel);
+        const pickerHelp = document.createElement('span'); pickerHelp.textContent = 'Show the object in any ship cells'; pickerWrap.append(pickerHelp);
+        const picker = document.createElement('div'); picker.className = 'ship-cell-picker'; pickerWrap.append(picker);
+        board.append(art, grid); stage.append(board);
+        const alignment = document.createElement('div'); alignment.className = 'ship-alignment';
+        const fields = {};
+        for (const [key, label, unit] of [['x', 'X', 'px'], ['y', 'Y', 'px'], ['width', 'Width', '%'], ['height', 'Height', '%']]) {
+          const wrapper = document.createElement('label'); wrapper.textContent = `${label} (${unit})`;
+          const input = document.createElement('input'); input.type = 'number'; input.step = '1'; input.setAttribute('aria-label', `Ship image ${label.toLowerCase()}`);
+          wrapper.append(input); alignment.append(wrapper); fields[key] = input;
+        }
+        const reset = document.createElement('button'); reset.type = 'button'; reset.textContent = 'Reset alignment'; alignment.append(reset);
+        const caption = document.createElement('small'); caption.textContent = 'Drag the ship image or edit its position and size. Dashed outlines show every ship cell. Select cells in the small grid to show an object. Changes save in this browser.';
+        const storageKey = `murdoku-ship-alignment-${id}`;
+        const chairStorageKey = `murdoku-ship-chairs-${id}`;
+        const objectStorageKey = `murdoku-ship-object-${id}`;
+        objectSelect.value = localStorage.getItem(objectStorageKey) || 'chair-v1.png';
+        if (!objectSelect.value) objectSelect.value = 'chair-v1.png';
+        let savedAlignment = {};
+        try { savedAlignment = JSON.parse(localStorage.getItem(storageKey) || '{}') || {}; } catch {}
+        let savedChairs = {};
+        try { savedChairs = JSON.parse(localStorage.getItem(chairStorageKey) || '{}') || {}; } catch {}
+        let vertical = false;
+        let selectedCells = new Set();
+        const renderObjects = () => {
+          board.querySelectorAll('.ship-cell-focus, .ship-item').forEach(node => node.remove());
+          const cols = vertical ? shipRows : shipCols;
+          for (const index of selectedCells) {
+            const x = (index % cols) * 58, y = Math.floor(index / cols) * 58;
+            const focus = document.createElement('div'); focus.className = 'ship-cell-focus'; focus.style.left = `${x}px`; focus.style.top = `${y}px`;
+            const object = document.createElement('img'); object.className = 'ship-item'; object.src = `assets/${objectSelect.value}`; object.alt = '';
+            object.style.left = `${x}px`; object.style.top = `${y}px`;
+            board.append(focus, object);
+          }
+        };
+        const renderPicker = () => {
+          const cols = vertical ? shipRows : shipCols;
+          picker.style.gridTemplateColumns = `repeat(${cols}, 32px)`;
+          picker.replaceChildren(...Array.from({ length: shipRows * shipCols }, (_, index) => {
+            const button = document.createElement('button'); button.type = 'button';
+            if (selectedCells.has(index)) { const icon = document.createElement('img'); icon.src = `assets/${objectSelect.value}`; icon.alt = ''; button.append(icon); } else button.textContent = '+';
+            button.setAttribute('aria-label', `Row ${Math.floor(index / cols) + 1}, column ${index % cols + 1}: ${selectedCells.has(index) ? 'hide' : 'show'} object`);
+            button.setAttribute('aria-pressed', String(selectedCells.has(index)));
+            button.addEventListener('click', () => {
+              if (selectedCells.has(index)) selectedCells.delete(index); else selectedCells.add(index);
+              savedChairs[vertical ? 'vertical' : 'horizontal'] = [...selectedCells];
+              localStorage.setItem(chairStorageKey, JSON.stringify(savedChairs));
+              renderPicker(); renderObjects();
+            });
+            return button;
+          }));
+        };
+        objectSelect.addEventListener('change', () => { localStorage.setItem(objectStorageKey, objectSelect.value); renderPicker(); renderObjects(); });
+        const defaults = () => ({ ...({
+          Sloop: { horizontal: { x: 7, y: 5, width: 108, height: 118 }, vertical: { x: 2, y: -1, width: 110, height: 120 } },
+          Frigate: { horizontal: { x: 8, y: 8, width: 116, height: 120 }, vertical: { x: 2, y: -5, width: 116, height: 125 } },
+          Galleon: { horizontal: { x: 12, y: 11, width: 120, height: 120 }, vertical: { x: 1, y: -3, width: 120, height: 125 } }
+        })[asset.name][vertical ? 'vertical' : 'horizontal'] });
+        let values = defaults();
+        const save = () => { savedAlignment[vertical ? 'vertical' : 'horizontal'] = { ...values }; localStorage.setItem(storageKey, JSON.stringify(savedAlignment)); };
+        const paint = () => {
+          art.style.width = `${shipCols * 58 * values.width / 100}px`;
+          art.style.height = `${shipRows * 58 * values.height / 100}px`;
+          art.style.left = `calc(50% + ${values.x}px)`;
+          art.style.top = `calc(50% + ${values.y}px)`;
+          art.style.setProperty('--rotation', vertical ? '-90deg' : '0deg');
+          for (const key of Object.keys(fields)) fields[key].value = values[key];
+        };
+        for (const [key, input] of Object.entries(fields)) input.addEventListener('change', () => {
+          const number = Number(input.value);
+          if (Number.isFinite(number) && (key === 'x' || key === 'y' || number > 0)) { values[key] = number; save(); }
+          paint();
+        });
+        reset.addEventListener('click', () => { values = defaults(); save(); paint(); });
+        art.addEventListener('pointerdown', event => {
+          event.preventDefault(); art.setPointerCapture(event.pointerId);
+          const startX = event.clientX, startY = event.clientY, originX = values.x, originY = values.y;
+          const move = moveEvent => { values.x = Math.round(originX + moveEvent.clientX - startX); values.y = Math.round(originY + moveEvent.clientY - startY); paint(); };
+          const finish = () => { art.removeEventListener('pointermove', move); art.removeEventListener('pointerup', finish); art.removeEventListener('pointercancel', finish); save(); };
+          art.addEventListener('pointermove', move); art.addEventListener('pointerup', finish); art.addEventListener('pointercancel', finish);
+        });
+        for (const direction of ['Horizontal', 'Vertical']) {
+          const button = document.createElement('button'); button.type = 'button'; button.textContent = direction;
+          button.addEventListener('click', () => {
+            controls.querySelectorAll('button').forEach(other => other.setAttribute('aria-pressed', String(other === button)));
+            vertical = direction === 'Vertical';
+            board.style.width = `${(vertical ? shipRows : shipCols) * 58}px`;
+            board.style.height = `${(vertical ? shipCols : shipRows) * 58}px`;
+            grid.style.gridTemplateColumns = `repeat(${vertical ? shipRows : shipCols}, 58px)`;
+            grid.replaceChildren(...Array.from({ length: shipRows * shipCols }, () => { const cell = document.createElement('div'); cell.className = 'ship-grid-cell'; return cell; }));
+            values = { ...defaults(), ...savedAlignment[vertical ? 'vertical' : 'horizontal'] };
+            paint();
+            const initial = vertical ? [shipRows] : [1];
+            selectedCells = new Set(savedChairs[vertical ? 'vertical' : 'horizontal'] || initial);
+            renderPicker(); renderObjects();
+          });
+          controls.append(button);
+        }
+        section.append(controls, alignment, pickerWrap, stage, caption); assetViewer.append(section);
+        controls.firstElementChild.click();
+      }
+    } else {
+      const pending = document.createElement('div'); pending.className = 'viewer-pending';
+      pending.textContent = 'No image yet.';
+      assetViewer.append(pending);
+      const photo = chapterPhotos[asset.chapter];
+      if (photo) {
+        const caption = document.createElement('p'); caption.textContent = 'Chapter reference page'; caption.style.marginTop = '18px';
+        const image = document.createElement('img'); image.className = 'viewer-reference'; image.src = `../reference/volume-2/${photo}`; image.alt = `${asset.chapter} book reference page`;
+        assetViewer.append(caption, image);
+      }
+    }
+  }
+  renderViewer();
+</script>
+</body>
+</html>

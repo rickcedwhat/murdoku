@@ -1,7 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import { assignCellToRoom, cell, isWallEdge, newPuzzle, normalizeRuleCount, objectCells, parsePuzzle, placeObject, resizePuzzle, validatePlacements, validatePuzzle } from './puzzle';
+import { assignCellToRoom, cell, isWallEdge, newPuzzle, normalizeRuleCount, objectCells, parsePuzzle, placeObject, resizePuzzle, shipBounds, validateOutlawMarks, validatePlacements, validatePuzzle } from './puzzle';
 
 describe('puzzle rules', () => {
+  it('checks the outlaw count without assuming the murderer is an outlaw', () => {
+    const base = newPuzzle();
+    base.suspects[0].isVictim = true;
+    const puzzle = { ...base, rules: { ...base.rules, outlawCount: 1 } };
+    const victim = puzzle.suspects.find((suspect) => suspect.isVictim)!;
+    const others = puzzle.suspects.filter((suspect) => !suspect.isVictim);
+    expect(validateOutlawMarks(puzzle, { [victim.id]: 'outlaw' })).toContain('The victim cannot be an outlaw.');
+    expect(validateOutlawMarks(puzzle, { [others[0].id]: 'outlaw', [others[1].id]: 'outlaw' })).toContain('This case has 1 outlaw; 2 are marked.');
+    expect(validateOutlawMarks(puzzle, Object.fromEntries(others.map((suspect) => [suspect.id, 'cleared'])))).toContain('Too many people are cleared to find 1 outlaw.');
+  });
+  it('restricts nobles and villagers to their permitted areas while knights can use either', () => {
+    const puzzle = newPuzzle();
+    puzzle.rooms[0].areaKind = 'noble';
+    puzzle.rooms.push({ id: 'common', name: 'Common area', cells: [] });
+    const commonCell = cell(0, 0);
+    const nobleCell = cell(0, 1);
+    const next = assignCellToRoom(puzzle, commonCell, 'common');
+    next.suspects[0].role = 'noble';
+    next.suspects[1].role = 'villager';
+    const parsed = parsePuzzle(JSON.parse(JSON.stringify(next)));
+    expect(parsed.rooms.find((room) => room.id === puzzle.rooms[0].id)?.areaKind).toBe('noble');
+    expect(parsed.suspects.slice(0, 2).map((suspect) => suspect.role)).toEqual(['noble', 'villager']);
+    expect(validatePuzzle(next)).toEqual([]);
+    expect(validatePlacements(next, [{ suspectId: next.suspects[0].id, cell: commonCell }])).toContain(`${next.suspects[0].name} is a noble and must be in a noble area.`);
+    expect(validatePlacements(next, [{ suspectId: next.suspects[1].id, cell: nobleCell }])).toContain(`${next.suspects[1].name} is a villager and cannot be in a noble area.`);
+    next.suspects[1].role = 'knight';
+    expect(validatePlacements(next, [{ suspectId: next.suspects[1].id, cell: commonCell }])).toEqual([]);
+  });
+  it('keeps ships as overlays while their cells belong to the water room', () => {
+    const puzzle = newPuzzle();
+    puzzle.rooms[0].name = 'Water';
+    puzzle.rooms[0].terrain = 'water';
+    puzzle.ships = [{ id: 'ship-1', type: 'sloop', orientation: 'horizontal', cells: [cell(0, 0), cell(0, 1)] }];
+    expect(shipBounds(puzzle.ships[0])?.valid).toBe(true);
+    expect(parsePuzzle(JSON.parse(JSON.stringify(puzzle))).ships).toEqual(puzzle.ships);
+    expect(puzzle.rooms[0].cells).toContain(cell(0, 0));
+    expect(validatePuzzle(puzzle)).toEqual([]);
+    puzzle.ships[0].orientation = 'vertical';
+    expect(shipBounds(puzzle.ships[0])?.valid).toBe(false);
+    expect(validatePuzzle(puzzle)).toContain('sloop must be a 2×1 rectangle.');
+  });
+  it('round trips glyphs and vertex cats, and checks glyph room occupancy', () => {
+    const puzzle = newPuzzle();
+    puzzle.cellMarkers = [{ cell: cell(1, 1), kind: 'anubis' }, { cell: cell(2, 2), kind: 'ra' }];
+    puzzle.vertexObjects = [{ id: 'cat-1', kind: 'cat', vertex: cell(3, 3) }];
+    expect(parsePuzzle(JSON.parse(JSON.stringify(puzzle))).vertexObjects).toEqual(puzzle.vertexObjects);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+    expect(validatePlacements(puzzle, [
+      { suspectId: puzzle.suspects[0].id, cell: cell(1, 1) },
+      { suspectId: puzzle.suspects[1].id, cell: cell(2, 2) },
+    ])).toContain(`${puzzle.suspects[0].name} is on an Anubis glyph and must be alone in Main area.`);
+    expect(resizePuzzle(puzzle, 3, 3).vertexObjects).toEqual([]);
+  });
+  it('keeps one carpet beneath furniture while replacing objects within each layer', () => {
+    let puzzle = newPuzzle();
+    puzzle = placeObject(puzzle, 'carpet', cell(1, 1));
+    puzzle = placeObject(puzzle, 'plant', cell(1, 1));
+    expect(puzzle.objects.map((object) => object.kindId)).toEqual(['carpet', 'plant']);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+    expect(validatePlacements(puzzle, [{ suspectId: puzzle.suspects[0].id, cell: cell(1, 1) }]))
+      .toContain(`${puzzle.suspects[0].name} is on blocked furniture (Plant).`);
+    puzzle = placeObject(puzzle, 'chair', cell(1, 1));
+    expect(puzzle.objects.map((object) => object.kindId)).toEqual(['carpet', 'chair']);
+    expect(validatePlacements(puzzle, [{ suspectId: puzzle.suspects[0].id, cell: cell(1, 1) }])).toEqual([]);
+    expect(validatePuzzle(parsePuzzle(JSON.parse(JSON.stringify(puzzle))))).toEqual([]);
+    puzzle = placeObject(puzzle, 'carpet', cell(1, 1));
+    expect(puzzle.objects.map((object) => object.kindId)).toEqual(['chair', 'carpet']);
+    expect(validatePuzzle(puzzle)).toEqual([]);
+  });
+
   it('places a bed across two cells and rejects a footprint crossing a room wall', () => {
     let puzzle = newPuzzle();
     puzzle = placeObject(puzzle, 'bed', cell(1, 1), undefined, 'E');
@@ -29,7 +99,7 @@ describe('puzzle rules', () => {
     const restored = parsePuzzle({ ...puzzle, rules: { emptyRows: 1.5, emptyCols: -2 } });
     expect(restored.id).toBe(puzzle.id);
     expect(restored.title).toBe('Saved case');
-    expect(restored.rules).toEqual({ emptyRows: 1, emptyCols: 0 });
+    expect(restored.rules).toEqual({ emptyRows: 1, emptyCols: 0, taskCounts: {} });
     expect(normalizeRuleCount(2.9)).toBe(2);
     expect(normalizeRuleCount(Infinity)).toBe(0);
   });

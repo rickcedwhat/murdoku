@@ -1,0 +1,603 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "rows": 9,
+  "cols": 9,
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair",
+      "canShareCell": false
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed",
+      "canShareCell": false
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet",
+      "canShareCell": true
+    },
+    {
+      "id": "desk",
+      "name": "Desk",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "desk",
+      "canShareCell": false
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table",
+      "canShareCell": false
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv",
+      "canShareCell": false
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant",
+      "canShareCell": false
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase",
+      "canShareCell": false
+    },
+    {
+      "id": "register",
+      "name": "Register",
+      "canOccupy": false,
+      "canShareCell": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "custom"
+    }
+  ],
+  "walls": [],
+  "rules": {},
+  "id": "142ef1b5-a39d-4459-9466-d41a8d79dfce",
+  "title": "51. The Movie Theater",
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "theater-a",
+      "name": "Theater A",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "2,0",
+        "2,1",
+        "2,2",
+        "2,3",
+        "3,0",
+        "3,1",
+        "3,2",
+        "3,3"
+      ]
+    },
+    {
+      "id": "entrance",
+      "name": "Entrance",
+      "cells": [
+        "4,0",
+        "4,1",
+        "4,2",
+        "4,3",
+        "5,0",
+        "5,1",
+        "5,2",
+        "5,3"
+      ]
+    },
+    {
+      "id": "hallway",
+      "name": "Hallway",
+      "cells": [
+        "0,4",
+        "0,5",
+        "1,4",
+        "1,5",
+        "2,4",
+        "2,5",
+        "3,4",
+        "3,5",
+        "4,4",
+        "4,5",
+        "5,4",
+        "5,5"
+      ]
+    },
+    {
+      "id": "theater-b",
+      "name": "Theater B",
+      "cells": [
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,6",
+        "1,7",
+        "1,8",
+        "2,6",
+        "2,7",
+        "2,8",
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,6",
+        "4,7",
+        "4,8",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,6",
+        "6,7",
+        "6,8"
+      ]
+    },
+    {
+      "id": "cashiers",
+      "name": "Cashiers",
+      "cells": [
+        "6,0",
+        "6,1",
+        "6,2",
+        "6,3",
+        "6,4",
+        "6,5",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "7,4",
+        "7,5",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3",
+        "8,4",
+        "8,5"
+      ]
+    },
+    {
+      "id": "projection",
+      "name": "Projection Room",
+      "cells": [
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objects": [
+    {
+      "id": "object-01",
+      "kindId": "chair",
+      "cell": "0,1"
+    },
+    {
+      "id": "object-02",
+      "kindId": "chair",
+      "cell": "0,2"
+    },
+    {
+      "id": "object-03",
+      "kindId": "chair",
+      "cell": "1,0"
+    },
+    {
+      "id": "object-04",
+      "kindId": "chair",
+      "cell": "1,1"
+    },
+    {
+      "id": "object-05",
+      "kindId": "chair",
+      "cell": "1,3"
+    },
+    {
+      "id": "object-06",
+      "kindId": "chair",
+      "cell": "2,0"
+    },
+    {
+      "id": "object-07",
+      "kindId": "chair",
+      "cell": "2,1"
+    },
+    {
+      "id": "object-08",
+      "kindId": "chair",
+      "cell": "2,3"
+    },
+    {
+      "id": "object-09",
+      "kindId": "chair",
+      "cell": "0,6"
+    },
+    {
+      "id": "object-10",
+      "kindId": "chair",
+      "cell": "0,7"
+    },
+    {
+      "id": "object-11",
+      "kindId": "chair",
+      "cell": "0,8"
+    },
+    {
+      "id": "object-12",
+      "kindId": "chair",
+      "cell": "1,8"
+    },
+    {
+      "id": "object-13",
+      "kindId": "chair",
+      "cell": "2,6"
+    },
+    {
+      "id": "object-14",
+      "kindId": "chair",
+      "cell": "2,7"
+    },
+    {
+      "id": "object-15",
+      "kindId": "chair",
+      "cell": "4,6"
+    },
+    {
+      "id": "object-16",
+      "kindId": "chair",
+      "cell": "4,8"
+    },
+    {
+      "id": "object-17",
+      "kindId": "chair",
+      "cell": "5,6"
+    },
+    {
+      "id": "object-18",
+      "kindId": "chair",
+      "cell": "5,7"
+    },
+    {
+      "id": "object-19",
+      "kindId": "chair",
+      "cell": "5,8"
+    },
+    {
+      "id": "object-20",
+      "kindId": "tv",
+      "cell": "3,1"
+    },
+    {
+      "id": "object-21",
+      "kindId": "tv",
+      "cell": "3,2"
+    },
+    {
+      "id": "object-22",
+      "kindId": "tv",
+      "cell": "7,7"
+    },
+    {
+      "id": "object-23",
+      "kindId": "tv",
+      "cell": "7,8"
+    },
+    {
+      "id": "object-24",
+      "kindId": "plant",
+      "cell": "0,4"
+    },
+    {
+      "id": "object-25",
+      "kindId": "plant",
+      "cell": "5,3"
+    },
+    {
+      "id": "object-26",
+      "kindId": "plant",
+      "cell": "5,4"
+    },
+    {
+      "id": "object-27",
+      "kindId": "carpet",
+      "cell": "4,0"
+    },
+    {
+      "id": "object-28",
+      "kindId": "carpet",
+      "cell": "4,1"
+    },
+    {
+      "id": "object-29",
+      "kindId": "carpet",
+      "cell": "4,2"
+    },
+    {
+      "id": "object-30",
+      "kindId": "carpet",
+      "cell": "4,3"
+    },
+    {
+      "id": "object-31",
+      "kindId": "carpet",
+      "cell": "5,0"
+    },
+    {
+      "id": "object-32",
+      "kindId": "carpet",
+      "cell": "5,1"
+    },
+    {
+      "id": "object-33",
+      "kindId": "carpet",
+      "cell": "5,2"
+    },
+    {
+      "id": "object-34",
+      "kindId": "carpet",
+      "cell": "5,3"
+    },
+    {
+      "id": "object-35",
+      "kindId": "carpet",
+      "cell": "0,4"
+    },
+    {
+      "id": "object-36",
+      "kindId": "carpet",
+      "cell": "0,5"
+    },
+    {
+      "id": "object-37",
+      "kindId": "carpet",
+      "cell": "1,4"
+    },
+    {
+      "id": "object-38",
+      "kindId": "carpet",
+      "cell": "1,5"
+    },
+    {
+      "id": "object-39",
+      "kindId": "carpet",
+      "cell": "2,4"
+    },
+    {
+      "id": "object-40",
+      "kindId": "carpet",
+      "cell": "2,5"
+    },
+    {
+      "id": "object-44",
+      "kindId": "table",
+      "cell": "6,3"
+    },
+    {
+      "id": "object-45",
+      "kindId": "table",
+      "cell": "6,4"
+    },
+    {
+      "id": "object-46",
+      "kindId": "table",
+      "cell": "7,2"
+    },
+    {
+      "id": "object-47",
+      "kindId": "table",
+      "cell": "7,3"
+    },
+    {
+      "id": "object-48",
+      "kindId": "table",
+      "cell": "7,4"
+    },
+    {
+      "id": "object-49",
+      "kindId": "table",
+      "cell": "7,5"
+    },
+    {
+      "id": "object-51",
+      "kindId": "register",
+      "cell": "7,1"
+    },
+    {
+      "id": "object-52",
+      "kindId": "register",
+      "cell": "8,1"
+    }
+  ],
+  "suspects": [
+    {
+      "id": "anna",
+      "name": "Anna",
+      "clue": "She was beside the table.",
+      "portrait": "/people/51-the-movie-theater/anna.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "buff",
+      "name": "Buff",
+      "clue": "He was beside a plant.",
+      "portrait": "/people/51-the-movie-theater/buff.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "carry",
+      "name": "Carry",
+      "clue": "She was on a carpet. There was another woman in her room.",
+      "portrait": "/people/51-the-movie-theater/carry.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "dory",
+      "name": "Dory",
+      "clue": "She was alone and in front of a window.",
+      "portrait": "/people/51-the-movie-theater/dory.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "ellyn",
+      "name": "Ellyn",
+      "clue": "She was not sitting in a chair.",
+      "portrait": "/people/51-the-movie-theater/ellyn.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "fred",
+      "name": "Fred",
+      "clue": "He was in the same row and in the same room as a TV.",
+      "portrait": "/people/51-the-movie-theater/fred.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "gwyn",
+      "name": "Gwyn",
+      "clue": "She was in the Projection Room.",
+      "portrait": "/people/51-the-movie-theater/gwyn.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "hans",
+      "name": "Hans",
+      "clue": "He was in a corner of Theater A or B.",
+      "portrait": "/people/51-the-movie-theater/hans.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vince",
+      "name": "Vince",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/51-the-movie-theater/vince.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": []
+}

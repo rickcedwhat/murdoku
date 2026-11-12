@@ -1,0 +1,584 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "70adf02a-5cdb-4ba9-8543-e31072919aff",
+  "title": "58. Sibling Rivalry",
+  "diagramStyle": "volume2",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,0",
+    "0,1",
+    "0,2",
+    "0,3",
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,0",
+    "1,1",
+    "1,2",
+    "1,3",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "7,4",
+    "7,5",
+    "7,6",
+    "7,7",
+    "7,8",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3",
+    "8,4",
+    "8,5",
+    "8,6",
+    "8,7",
+    "8,8"
+  ],
+  "rooms": [
+    {
+      "id": "living-room",
+      "name": "Living Room",
+      "cells": [
+        "0,0",
+        "0,1",
+        "0,2",
+        "0,3",
+        "1,0",
+        "1,1",
+        "1,2",
+        "1,3",
+        "2,0",
+        "2,1",
+        "2,2",
+        "2,3",
+        "3,0",
+        "3,1",
+        "3,2",
+        "3,3"
+      ]
+    },
+    {
+      "id": "guest-room",
+      "name": "Guest Room",
+      "cells": [
+        "0,4",
+        "0,5",
+        "0,6",
+        "0,7",
+        "0,8",
+        "1,4",
+        "1,5",
+        "1,6",
+        "1,7",
+        "1,8"
+      ]
+    },
+    {
+      "id": "dining-room",
+      "name": "Dining Room",
+      "cells": [
+        "2,4",
+        "2,5",
+        "3,4",
+        "3,5",
+        "4,3",
+        "4,4",
+        "4,5",
+        "4,6",
+        "5,3",
+        "5,4",
+        "5,5",
+        "5,6",
+        "6,3",
+        "6,4",
+        "6,5",
+        "6,6"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "cells": [
+        "2,6",
+        "2,7",
+        "2,8",
+        "3,6",
+        "3,7",
+        "3,8",
+        "4,7",
+        "4,8",
+        "5,7",
+        "5,8",
+        "6,7",
+        "6,8"
+      ]
+    },
+    {
+      "id": "main-bedroom",
+      "name": "Main Bedroom",
+      "cells": [
+        "4,0",
+        "4,1",
+        "4,2",
+        "5,0",
+        "5,1",
+        "5,2",
+        "6,0",
+        "6,1",
+        "6,2",
+        "7,0",
+        "7,1",
+        "7,2",
+        "8,0",
+        "8,1",
+        "8,2"
+      ]
+    },
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "cells": [
+        "7,3",
+        "7,4",
+        "7,5",
+        "7,6",
+        "7,7",
+        "7,8",
+        "8,3",
+        "8,4",
+        "8,5",
+        "8,6",
+        "8,7",
+        "8,8"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair",
+      "canShareCell": false
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed",
+      "canShareCell": false
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet",
+      "canShareCell": true
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table",
+      "canShareCell": false
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv",
+      "canShareCell": false
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant",
+      "canShareCell": false
+    },
+    {
+      "id": "bookcase",
+      "name": "Shelf",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase",
+      "canShareCell": false
+    },
+    {
+      "id": "window",
+      "name": "Window",
+      "canOccupy": true,
+      "onWall": true,
+      "outsideOnly": true,
+      "art": "bar"
+    }
+  ],
+  "objects": [
+    {
+      "id": "26e9a647-5ce0-4c37-b159-219b8d4556f1",
+      "kindId": "table",
+      "cell": "0,0"
+    },
+    {
+      "id": "b808d61b-ed16-4348-acc3-6f255808677f",
+      "kindId": "table",
+      "cell": "0,2"
+    },
+    {
+      "id": "052033bf-9655-42ed-b7d4-eb907e5a489b",
+      "kindId": "table",
+      "cell": "0,4"
+    },
+    {
+      "id": "6a19c553-7480-4b13-82d8-2b99792ef94c",
+      "kindId": "table",
+      "cell": "0,5"
+    },
+    {
+      "id": "e99804e2-8bc5-4c9e-873c-9534b7032e8b",
+      "kindId": "table",
+      "cell": "1,7"
+    },
+    {
+      "id": "a0d9a5f0-a2c8-4952-8b5d-1e89363ea46f",
+      "kindId": "table",
+      "cell": "2,7"
+    },
+    {
+      "id": "bdea32f9-3609-4e54-9866-b69a852fbb4a",
+      "kindId": "table",
+      "cell": "2,8"
+    },
+    {
+      "id": "ee2d4e75-a399-4973-a5a2-711f9d1b2a33",
+      "kindId": "table",
+      "cell": "4,0"
+    },
+    {
+      "id": "d91f2197-d5e2-4db7-9eb9-75b8a51a7e1f",
+      "kindId": "table",
+      "cell": "5,4"
+    },
+    {
+      "id": "caf26f05-327d-490b-af32-da1e45fc6686",
+      "kindId": "table",
+      "cell": "5,5"
+    },
+    {
+      "id": "98c433d4-8d0f-4b04-ad00-81b23e8205a2",
+      "kindId": "table",
+      "cell": "5,8"
+    },
+    {
+      "id": "3812f5e5-c648-4fc4-b920-8a9085738e54",
+      "kindId": "table",
+      "cell": "6,7"
+    },
+    {
+      "id": "78b3cd8c-28aa-445c-9077-925975e82914",
+      "kindId": "table",
+      "cell": "6,8"
+    },
+    {
+      "id": "cdd9fff8-d272-4dff-b0e0-59fea1733fe7",
+      "kindId": "table",
+      "cell": "8,5"
+    },
+    {
+      "id": "76c1cae8-e400-484c-a37b-ca2c49d2732f",
+      "kindId": "table",
+      "cell": "8,7"
+    },
+    {
+      "id": "2520ee45-7495-499f-a9f8-e16c0630c9db",
+      "kindId": "chair",
+      "cell": "0,1"
+    },
+    {
+      "id": "256d94c4-1723-4ab9-9125-2359b6a35db7",
+      "kindId": "chair",
+      "cell": "0,3"
+    },
+    {
+      "id": "ecc3e240-eaac-48ff-b321-704bba32b5c5",
+      "kindId": "chair",
+      "cell": "1,2"
+    },
+    {
+      "id": "cb7f0e21-67b5-49d4-8bba-b8f2847b0dc6",
+      "kindId": "chair",
+      "cell": "2,3"
+    },
+    {
+      "id": "6b5399ac-37d5-424e-b65e-391b2adf6976",
+      "kindId": "chair",
+      "cell": "1,8"
+    },
+    {
+      "id": "3fed34dc-f8d9-4fd1-8258-d8677d991a0d",
+      "kindId": "chair",
+      "cell": "3,2"
+    },
+    {
+      "id": "4e96fec0-4ac6-48da-a9cb-e7d793049be4",
+      "kindId": "chair",
+      "cell": "4,4"
+    },
+    {
+      "id": "2010d7e7-e62f-4fbd-8828-a18e572681df",
+      "kindId": "chair",
+      "cell": "5,3"
+    },
+    {
+      "id": "f8f71b54-e0e9-4394-9f17-6f4ee3720ef8",
+      "kindId": "chair",
+      "cell": "5,6"
+    },
+    {
+      "id": "b2bc23c7-47ff-441d-b641-8f6d2f872f53",
+      "kindId": "chair",
+      "cell": "6,5"
+    },
+    {
+      "id": "3866dade-573e-478b-bad5-33bc2f0b0dd7",
+      "kindId": "chair",
+      "cell": "6,1"
+    },
+    {
+      "id": "8c4f653a-41b8-46cc-841f-26bc1632232f",
+      "kindId": "chair",
+      "cell": "7,6"
+    },
+    {
+      "id": "2d559961-25d4-4fa4-8800-9085b027a633",
+      "kindId": "tv",
+      "cell": "1,0"
+    },
+    {
+      "id": "9add284c-cbe8-4620-84ed-d566b14b8258",
+      "kindId": "carpet",
+      "cell": "1,1"
+    },
+    {
+      "id": "07bd9315-1f19-446e-b6a5-73af6d314dc7",
+      "kindId": "carpet",
+      "cell": "2,1"
+    },
+    {
+      "id": "7a8fb6c9-a2a5-44fe-8eec-974ed4dc6e25",
+      "kindId": "carpet",
+      "cell": "2,2"
+    },
+    {
+      "id": "0804bb8d-5746-47f8-8265-48365efe6da4",
+      "kindId": "carpet",
+      "cell": "2,4"
+    },
+    {
+      "id": "b144ee3b-3977-4d89-8a59-8ef8d9709d38",
+      "kindId": "carpet",
+      "cell": "3,4"
+    },
+    {
+      "id": "fc890104-aaab-45dc-bf71-63a63470e73f",
+      "kindId": "carpet",
+      "cell": "3,5"
+    },
+    {
+      "id": "1d13c9d1-8072-42bb-971b-25001e827e77",
+      "kindId": "carpet",
+      "cell": "6,2"
+    },
+    {
+      "id": "a2435d58-3eeb-43f6-b239-c30785aeb88f",
+      "kindId": "carpet",
+      "cell": "7,2"
+    },
+    {
+      "id": "d1ec4b3c-e30a-4e97-a238-7a09c06fab5a",
+      "kindId": "bookcase",
+      "cell": "1,5"
+    },
+    {
+      "id": "49a1bf9e-11bb-4f1f-9d20-cad643b241ae",
+      "kindId": "bookcase",
+      "cell": "3,0"
+    },
+    {
+      "id": "b513b1af-2d19-4527-ae2b-b421557ffd03",
+      "kindId": "bookcase",
+      "cell": "8,8"
+    },
+    {
+      "id": "ceee102a-c9f9-4b40-84c6-53cc02b058bf",
+      "kindId": "plant",
+      "cell": "3,1"
+    },
+    {
+      "id": "cfd6aee3-af0c-40ae-ab67-e8e9633e472e",
+      "kindId": "plant",
+      "cell": "2,5"
+    },
+    {
+      "id": "1a616ffa-3b27-44e7-a662-9cce8caa2876",
+      "kindId": "plant",
+      "cell": "8,0"
+    },
+    {
+      "id": "2cdcbc33-020c-4a9b-b292-7ec328dc6b36",
+      "kindId": "bed",
+      "cell": "0,6",
+      "bedDirection": "E"
+    },
+    {
+      "id": "5cfd725e-23fc-41ab-a012-67acb2d03646",
+      "kindId": "bed",
+      "cell": "5,0",
+      "bedDirection": "S"
+    },
+    {
+      "id": "7fa49e0b-93a6-4c05-8275-42497d0d5d4a",
+      "kindId": "window",
+      "cell": "5,0",
+      "side": "W"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "alex",
+      "name": "Alex",
+      "clue": "He was sitting in a chair.",
+      "portrait": "/people/58-sibling-rivalry/alex.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "brad",
+      "name": "Brad",
+      "clue": "He was sitting in a chair.",
+      "portrait": "/people/58-sibling-rivalry/brad.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "cora",
+      "name": "Cora",
+      "clue": "She was sitting in a chair.",
+      "portrait": "/people/58-sibling-rivalry/cora.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "dorothy",
+      "name": "Dorothy",
+      "clue": "She was alone in the Guest Room.",
+      "portrait": "/people/58-sibling-rivalry/dorothy.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "evangeline",
+      "name": "Evangeline",
+      "clue": "She was in the Dining Room alone with a man.",
+      "portrait": "/people/58-sibling-rivalry/evangeline.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "falcon",
+      "name": "Falcon",
+      "clue": "He was on a bed.",
+      "portrait": "/people/58-sibling-rivalry/falcon.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "grant",
+      "name": "Grant",
+      "clue": "He was south of Alex. He was in the Kitchen.",
+      "portrait": "/people/58-sibling-rivalry/grant.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "henry",
+      "name": "Henry",
+      "clue": "He was beside a shelf.",
+      "portrait": "/people/58-sibling-rivalry/henry.jpg",
+      "isVictim": false
+    },
+    {
+      "id": "vadim",
+      "name": "Vadim",
+      "clue": "The Victim. He was alone with the murderer.",
+      "portrait": "/people/58-sibling-rivalry/vadim.jpg",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "Alex, Brad, and Cora were in different rooms."
+  ],
+  "rules": {}
+}

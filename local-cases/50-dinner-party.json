@@ -1,0 +1,447 @@
+{
+  "version": 2,
+  "appearanceVersion": 4,
+  "id": "1ec155e9-113c-4333-8ed4-53add3503d15",
+  "title": "50. Dinner Party",
+  "rows": 9,
+  "cols": 9,
+  "playable": [
+    "0,4",
+    "0,5",
+    "0,6",
+    "0,7",
+    "0,8",
+    "1,4",
+    "1,5",
+    "1,6",
+    "1,7",
+    "1,8",
+    "2,0",
+    "2,1",
+    "2,2",
+    "2,3",
+    "2,4",
+    "2,5",
+    "2,6",
+    "2,7",
+    "2,8",
+    "3,0",
+    "3,1",
+    "3,2",
+    "3,3",
+    "3,4",
+    "3,5",
+    "3,6",
+    "3,7",
+    "3,8",
+    "4,0",
+    "4,1",
+    "4,2",
+    "4,3",
+    "4,4",
+    "4,5",
+    "4,6",
+    "4,7",
+    "4,8",
+    "5,0",
+    "5,1",
+    "5,2",
+    "5,3",
+    "5,4",
+    "5,5",
+    "5,6",
+    "5,7",
+    "5,8",
+    "6,0",
+    "6,1",
+    "6,2",
+    "6,3",
+    "6,4",
+    "6,5",
+    "6,6",
+    "6,7",
+    "6,8",
+    "7,0",
+    "7,1",
+    "7,2",
+    "7,3",
+    "8,0",
+    "8,1",
+    "8,2",
+    "8,3"
+  ],
+  "rooms": [
+    {
+      "id": "bathroom",
+      "name": "Bathroom",
+      "cells": [
+        "2,0",
+        "2,1",
+        "2,2",
+        "3,0",
+        "3,1",
+        "3,2",
+        "4,0",
+        "4,1",
+        "4,2"
+      ]
+    },
+    {
+      "id": "living-room",
+      "name": "Living Room",
+      "cells": [
+        "0,4",
+        "0,5",
+        "0,6",
+        "1,4",
+        "1,5",
+        "1,6",
+        "2,3",
+        "2,4",
+        "2,5",
+        "2,6",
+        "3,3",
+        "3,4",
+        "3,5",
+        "3,6",
+        "4,3",
+        "4,4",
+        "4,5",
+        "4,6"
+      ]
+    },
+    {
+      "id": "dining-room",
+      "name": "Dining Room",
+      "cells": [
+        "0,7",
+        "0,8",
+        "1,7",
+        "1,8",
+        "2,7",
+        "2,8",
+        "3,7",
+        "3,8",
+        "4,7",
+        "4,8",
+        "5,6",
+        "5,7",
+        "5,8",
+        "6,6",
+        "6,7",
+        "6,8"
+      ]
+    },
+    {
+      "id": "kitchen",
+      "name": "Kitchen",
+      "cells": [
+        "5,3",
+        "5,4",
+        "5,5",
+        "6,3",
+        "6,4",
+        "6,5"
+      ]
+    },
+    {
+      "id": "main-bedroom",
+      "name": "Main Bedroom",
+      "cells": [
+        "5,0",
+        "5,1",
+        "5,2",
+        "6,0",
+        "6,1",
+        "6,2",
+        "7,0",
+        "7,1",
+        "7,2",
+        "7,3",
+        "8,0",
+        "8,1",
+        "8,2",
+        "8,3"
+      ]
+    }
+  ],
+  "objectKinds": [
+    {
+      "id": "chair",
+      "name": "Chair",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "chair",
+      "canShareCell": false
+    },
+    {
+      "id": "bed",
+      "name": "Bed",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bed",
+      "canShareCell": false
+    },
+    {
+      "id": "carpet",
+      "name": "Carpet",
+      "canOccupy": true,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "carpet",
+      "canShareCell": true
+    },
+    {
+      "id": "desk",
+      "name": "Desk",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "desk",
+      "canShareCell": false
+    },
+    {
+      "id": "table",
+      "name": "Table",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "table",
+      "canShareCell": false
+    },
+    {
+      "id": "tv",
+      "name": "Tv",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "tv",
+      "canShareCell": false
+    },
+    {
+      "id": "plant",
+      "name": "Plant",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "plant",
+      "canShareCell": false
+    },
+    {
+      "id": "bookcase",
+      "name": "Bookcase",
+      "canOccupy": false,
+      "onWall": false,
+      "outsideOnly": false,
+      "art": "bookcase",
+      "canShareCell": false
+    }
+  ],
+  "objects": [
+    {
+      "id": "chair-0-5-0",
+      "kindId": "chair",
+      "cell": "0,5"
+    },
+    {
+      "id": "chair-3-1-1",
+      "kindId": "chair",
+      "cell": "3,1"
+    },
+    {
+      "id": "chair-6-5-2",
+      "kindId": "chair",
+      "cell": "6,5"
+    },
+    {
+      "id": "table-0-6-0",
+      "kindId": "table",
+      "cell": "0,6"
+    },
+    {
+      "id": "table-1-8-1",
+      "kindId": "table",
+      "cell": "1,8"
+    },
+    {
+      "id": "table-3-8-2",
+      "kindId": "table",
+      "cell": "3,8"
+    },
+    {
+      "id": "table-4-8-3",
+      "kindId": "table",
+      "cell": "4,8"
+    },
+    {
+      "id": "table-6-4-4",
+      "kindId": "table",
+      "cell": "6,4"
+    },
+    {
+      "id": "table-6-8-5",
+      "kindId": "table",
+      "cell": "6,8"
+    },
+    {
+      "id": "plant-0-8-0",
+      "kindId": "plant",
+      "cell": "0,8"
+    },
+    {
+      "id": "plant-3-6-1",
+      "kindId": "plant",
+      "cell": "3,6"
+    },
+    {
+      "id": "plant-4-1-2",
+      "kindId": "plant",
+      "cell": "4,1"
+    },
+    {
+      "id": "plant-5-3-3",
+      "kindId": "plant",
+      "cell": "5,3"
+    },
+    {
+      "id": "plant-5-6-4",
+      "kindId": "plant",
+      "cell": "5,6"
+    },
+    {
+      "id": "plant-8-0-5",
+      "kindId": "plant",
+      "cell": "8,0"
+    },
+    {
+      "id": "carpet-2-0-0",
+      "kindId": "carpet",
+      "cell": "2,0"
+    },
+    {
+      "id": "carpet-3-0-1",
+      "kindId": "carpet",
+      "cell": "3,0"
+    },
+    {
+      "id": "carpet-2-2-2",
+      "kindId": "carpet",
+      "cell": "2,2"
+    },
+    {
+      "id": "carpet-3-2-3",
+      "kindId": "carpet",
+      "cell": "3,2"
+    },
+    {
+      "id": "carpet-2-5-4",
+      "kindId": "carpet",
+      "cell": "2,5"
+    },
+    {
+      "id": "carpet-3-5-5",
+      "kindId": "carpet",
+      "cell": "3,5"
+    },
+    {
+      "id": "carpet-2-7-6",
+      "kindId": "carpet",
+      "cell": "2,7"
+    },
+    {
+      "id": "carpet-3-7-7",
+      "kindId": "carpet",
+      "cell": "3,7"
+    },
+    {
+      "id": "tv-3-3-0",
+      "kindId": "tv",
+      "cell": "3,3"
+    },
+    {
+      "id": "tv-7-2-1",
+      "kindId": "tv",
+      "cell": "7,2"
+    },
+    {
+      "id": "bed-6-0-0",
+      "kindId": "bed",
+      "cell": "6,0",
+      "bedDirection": "S"
+    },
+    {
+      "id": "bed-6-1-1",
+      "kindId": "bed",
+      "cell": "6,1",
+      "bedDirection": "S"
+    },
+    {
+      "id": "desk-8-1-0",
+      "kindId": "desk",
+      "cell": "8,1"
+    }
+  ],
+  "walls": [],
+  "suspects": [
+    {
+      "id": "amos",
+      "name": "Amos",
+      "clue": "He was east of Vijay.",
+      "isVictim": false
+    },
+    {
+      "id": "benjamin",
+      "name": "Benjamin",
+      "clue": "He was on a carpet. He was east of Farouk.",
+      "isVictim": false
+    },
+    {
+      "id": "charlotte",
+      "name": "Charlotte",
+      "clue": "She was alone.",
+      "isVictim": false
+    },
+    {
+      "id": "deborah",
+      "name": "Deborah",
+      "clue": "Another woman was on a carpet in her room.",
+      "isVictim": false
+    },
+    {
+      "id": "evangeline",
+      "name": "Evangeline",
+      "clue": "She was beside a TV.",
+      "isVictim": false
+    },
+    {
+      "id": "farouk",
+      "name": "Farouk",
+      "clue": "He was beside a plant.",
+      "isVictim": false
+    },
+    {
+      "id": "gerrit",
+      "name": "Gerrit",
+      "clue": "He was in a corner. He was south of Amos.",
+      "isVictim": false
+    },
+    {
+      "id": "helen",
+      "name": "Helen",
+      "clue": "She was beside a table.",
+      "isVictim": false
+    },
+    {
+      "id": "vijay",
+      "name": "Vijay",
+      "clue": "The Victim. He was alone with the murderer.",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "At least one person was on a chair."
+  ],
+  "rules": {}
+}
