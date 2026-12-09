@@ -1,0 +1,451 @@
+{
+  "status": "LOCKED",
+  "case": 28,
+  "rows": 12,
+  "cols": 12,
+  "size": 840,
+  "pad_frac_lattice": 0.035,
+  "pad_frac_crops": 0.2,
+  "hs": [
+    14.185990338164231,
+    81.73832528180354,
+    149.29066022544285,
+    216.84299516908214,
+    284.39533011272147,
+    351.9476650563608,
+    419.50000000000006,
+    487.0523349436394,
+    554.6046698872788,
+    622.1570048309179,
+    689.7093397745573,
+    757.2616747181967,
+    824.8140096618358
+  ],
+  "vs": [
+    14.185990338164231,
+    81.73832528180354,
+    149.29066022544285,
+    216.84299516908214,
+    284.39533011272147,
+    351.9476650563608,
+    419.50000000000006,
+    487.0523349436394,
+    554.6046698872788,
+    622.1570048309179,
+    689.7093397745573,
+    757.2616747181967,
+    824.8140096618358
+  ],
+  "cmap_image": "01_cmap_crop_only.jpg",
+  "method": {
+    "3.1": "crop START_map top board \u2192 pad \u2192 polyfit2 H/V mesh \u2192 pad-ring extrapolate \u2192 remap to fixed lattice",
+    "3.2": "fixed even hs/vs on remapped 840\u00b2 cmap (FULL_HV_PAD_EXTENDED_MESH)",
+    "3.3": "per-cell crops with 20% pad; gapped row tiles",
+    "3.4": "agent inventory on padded crops + center-empty rule; multi-cell only for true multi-cell furniture"
+  },
+  "center_rule": "A cell is empty if its center is clear, even if a neighbor object spills into the cell.",
+  "objects": [
+    {
+      "kind": "horse",
+      "cell": "0,0",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "0,3",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "0,6",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "1,0",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "2,7",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "5,8",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "6,6",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "7,5",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "7,8",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "8,3",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "9,6",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "horse",
+      "cell": "11,5",
+      "occupyable": true,
+      "confidence": "high",
+      "note": "single-cell (no 1x2 east span)"
+    },
+    {
+      "kind": "chair",
+      "cell": "1,9",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "chair",
+      "cell": "1,11",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "chair",
+      "cell": "3,10",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "chair",
+      "cell": "3,11",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "chair",
+      "cell": "5,10",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "chair",
+      "cell": "10,2",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "chair",
+      "cell": "11,0",
+      "occupyable": true,
+      "confidence": "high"
+    },
+    {
+      "kind": "cactus",
+      "cell": "0,4",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "single-cell; top spills into cell above"
+    },
+    {
+      "kind": "cactus",
+      "cell": "0,5",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "single-cell; top spills into cell above"
+    },
+    {
+      "kind": "cactus",
+      "cell": "7,7",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "single-cell; top spills into cell above"
+    },
+    {
+      "kind": "cactus",
+      "cell": "10,4",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "single-cell; top spills into cell above"
+    },
+    {
+      "kind": "plant",
+      "cell": "7,0",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "plant",
+      "cell": "10,0",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "crate",
+      "cell": "0,7",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "crate",
+      "cell": "1,1",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "crate",
+      "cell": "2,0",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "previously missing"
+    },
+    {
+      "kind": "crate",
+      "cell": "8,11",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "crate",
+      "cell": "9,10",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "shelf",
+      "cell": "0,1",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "shelf",
+      "cell": "1,10",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "shelf",
+      "cell": "3,0",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "was desk \u2192 shelf"
+    },
+    {
+      "kind": "shelf",
+      "cell": "3,2",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "shelf",
+      "cell": "5,0",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "shelf",
+      "cell": "6,2",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "shelf",
+      "cell": "11,11",
+      "occupyable": false,
+      "confidence": "high"
+    },
+    {
+      "kind": "table",
+      "cell": "4,10",
+      "occupyable": false,
+      "confidence": "high",
+      "cells": [
+        "4,10",
+        "4,11"
+      ],
+      "bedDirection": "E",
+      "note": "saloon bottles table"
+    },
+    {
+      "kind": "table",
+      "cell": "6,10",
+      "occupyable": false,
+      "confidence": "high",
+      "cells": [
+        "6,10",
+        "6,11"
+      ],
+      "bedDirection": "E",
+      "note": "saloon long table"
+    },
+    {
+      "kind": "table",
+      "cell": "7,1",
+      "occupyable": false,
+      "confidence": "high",
+      "cells": [
+        "7,1",
+        "8,1",
+        "8,2"
+      ],
+      "note": "general store table (was counter)"
+    },
+    {
+      "kind": "table",
+      "cell": "9,8",
+      "occupyable": false,
+      "confidence": "high",
+      "cells": [
+        "9,8",
+        "10,8"
+      ],
+      "bedDirection": "S",
+      "note": "sheriff table (was bed)"
+    },
+    {
+      "kind": "shelf",
+      "cell": "3,3",
+      "occupyable": false,
+      "confidence": "high",
+      "note": "post office south \u2014 previously missing"
+    }
+  ],
+  "counts": {
+    "horse": 12,
+    "chair": 7,
+    "cactus": 4,
+    "plant": 2,
+    "crate": 5,
+    "shelf": 8,
+    "table": 4,
+    "objects": 42
+  },
+  "occupyable_counts": {
+    "horse": 12,
+    "chair": 7
+  },
+  "empty_omitted": true,
+  "empty_count": 97,
+  "skipped": {
+    "doors": "step2",
+    "desk": "none",
+    "counter": "folded into table",
+    "bed": "folded into table"
+  },
+  "room_labels": [
+    {
+      "name": "POST OFFICE",
+      "cells": [
+        "2,1",
+        "2,2",
+        "2,3"
+      ]
+    },
+    {
+      "name": "BARBER",
+      "cells": [
+        "2,9",
+        "2,10"
+      ]
+    },
+    {
+      "name": "GENERAL STORE",
+      "cells": [
+        "6,0",
+        "6,1",
+        "6,2"
+      ]
+    },
+    {
+      "name": "STABLE",
+      "cells": [
+        "5,6",
+        "5,7",
+        "5,8"
+      ]
+    },
+    {
+      "name": "SALOON",
+      "cells": [
+        "7,9",
+        "7,10"
+      ]
+    },
+    {
+      "name": "BANK",
+      "cells": [
+        "11,1",
+        "11,2"
+      ]
+    },
+    {
+      "name": "JAIL",
+      "cells": [
+        "9,10",
+        "9,11"
+      ]
+    },
+    {
+      "name": "SHERIFF'S OFFICE",
+      "cells": [
+        "11,8",
+        "11,9",
+        "11,10",
+        "11,11"
+      ]
+    },
+    {
+      "name": "OUTSIDE",
+      "cells": [
+        "11,6",
+        "11,7"
+      ]
+    }
+  ],
+  "locked_by": {
+    "cmap_lattice": "cv",
+    "padded_crops": "cv",
+    "objects": "agent"
+  },
+  "deterministic": {
+    "3.1_3.3": true,
+    "3.4": false,
+    "note": "Lattice+crops are deterministic CV. Object kinds are an agent step (repeatable process, not CV-deterministic)."
+  },
+  "notes": [
+    "Horses/cactus are single-cell; do not invent 1x2 east spans from spill",
+    "Tables may be multi-cell with cells[] / bedDirection",
+    "Doors remain in step2 handoff"
+  ]
+}

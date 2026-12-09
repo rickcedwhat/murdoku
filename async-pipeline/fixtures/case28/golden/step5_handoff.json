@@ -1,0 +1,70 @@
+{
+  "status": "LOCKED",
+  "pipeline": "murdoku-async-pipeline/v1",
+  "step": 5,
+  "case": 28,
+  "method": "player-verified answer (hash matches registered key)",
+  "unique_placements": 1,
+  "unique_crime": 1,
+  "answer_hash_matches_registered_key": true,
+  "placements": {
+    "Adeline": [
+      7,
+      9
+    ],
+    "Bobby": [
+      3,
+      11
+    ],
+    "Charlotte": [
+      0,
+      2
+    ],
+    "Dalton": [
+      2,
+      7
+    ],
+    "Emil": [
+      5,
+      6
+    ],
+    "Fred": [
+      1,
+      4
+    ],
+    "Geraldine": [
+      9,
+      1
+    ],
+    "Hugo": [
+      4,
+      3
+    ],
+    "Isaac": [
+      6,
+      0
+    ],
+    "Jake": [
+      11,
+      8
+    ],
+    "Kate": [
+      8,
+      10
+    ],
+    "Vinny": [
+      10,
+      5
+    ]
+  },
+  "murderer": "Fred",
+  "outlaws": [
+    "Bobby",
+    "Isaac"
+  ],
+  "victim": "Vinny",
+  "human_required": false,
+  "locked_by": {
+    "solve": "player"
+  }
+}

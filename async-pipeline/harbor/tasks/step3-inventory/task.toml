@@ -1,0 +1,39 @@
+schema_version = "1.4"
+artifacts = [
+  { source = "/app/submission", destination = "submission" },
+]
+
+[task]
+name = "murdoku/step3-inventory"
+version = "1.0.0"
+description = "Step 3.4 agent cell inventory from padded crops"
+authors = []
+keywords = []
+
+[metadata]
+author_name = "unknown"
+author_email = "unknown"
+difficulty = "unknown"
+category = "software_engineering"
+tags = []
+expert_time_estimate_min = 0.0
+junior_time_estimate_min = 0.0
+
+[verifier]
+timeout_sec = 600.0
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 1800.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]
