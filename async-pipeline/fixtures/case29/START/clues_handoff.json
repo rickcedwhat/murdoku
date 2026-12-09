@@ -1,0 +1,69 @@
+{
+  "status": "LOCKED",
+  "pipeline": "murdoku-async-pipeline/v1",
+  "step": 4,
+  "locked_by": {
+    "clues": "agent",
+    "portraits": "assets"
+  },
+  "human_required": false,
+  "suspects": [
+    {
+      "name": "Albert",
+      "clue": "He was alone with someone on a carpet.",
+      "isVictim": false
+    },
+    {
+      "name": "Brienna",
+      "clue": "She was exactly one row south of an outlaw who was in another area.",
+      "isVictim": false
+    },
+    {
+      "name": "Clara",
+      "clue": "She was in Room A, B, or C. There were no outlaws in her area.",
+      "isVictim": false
+    },
+    {
+      "name": "Dudley",
+      "clue": "He was exactly four columns east of Gail.",
+      "isVictim": false
+    },
+    {
+      "name": "Emilia",
+      "clue": "She was sitting in a chair. She was alone.",
+      "isVictim": false
+    },
+    {
+      "name": "Flora",
+      "clue": "She was one column east of an outlaw who was on the Balcony.",
+      "isVictim": false
+    },
+    {
+      "name": "Gail",
+      "clue": "She was in the Main Hall with an outlaw who was beside the piano.",
+      "isVictim": false
+    },
+    {
+      "name": "Hudson",
+      "clue": "He was on a bed.",
+      "isVictim": false
+    },
+    {
+      "name": "Ignatius",
+      "clue": "He was in a corner of his area.",
+      "isVictim": false
+    },
+    {
+      "name": "Viggo",
+      "clue": "The Victim. Not an outlaw. He was alone with the murderer.",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "There are 3 outlaws.",
+    "No outlaw was alone.",
+    "All outlaws were in different areas."
+  ],
+  "outlawCount": 3,
+  "victim": "Viggo"
+}

@@ -1,0 +1,64 @@
+{
+  "title": "28. The Duel",
+  "placements": [
+    {
+      "suspectId": "kate",
+      "cell": "8,10"
+    },
+    {
+      "suspectId": "bobby",
+      "cell": "3,11"
+    },
+    {
+      "suspectId": "jake",
+      "cell": "11,8"
+    },
+    {
+      "suspectId": "isaac",
+      "cell": "6,0"
+    },
+    {
+      "suspectId": "charlotte",
+      "cell": "0,2"
+    },
+    {
+      "suspectId": "geraldine",
+      "cell": "9,1"
+    },
+    {
+      "suspectId": "adeline",
+      "cell": "7,9"
+    },
+    {
+      "suspectId": "dalton",
+      "cell": "2,7"
+    },
+    {
+      "suspectId": "emil",
+      "cell": "5,6"
+    },
+    {
+      "suspectId": "hugo",
+      "cell": "4,3"
+    },
+    {
+      "suspectId": "fred",
+      "cell": "1,4"
+    },
+    {
+      "suspectId": "vinny",
+      "cell": "10,5"
+    }
+  ],
+  "outlawMarks": {
+    "charlotte": "cleared",
+    "hugo": "cleared",
+    "kate": "cleared",
+    "bobby": "outlaw",
+    "geraldine": "cleared",
+    "adeline": "cleared",
+    "dalton": "cleared",
+    "emil": "cleared",
+    "isaac": "outlaw"
+  }
+}
