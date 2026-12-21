@@ -1,0 +1,16 @@
+{
+  "status": "LOCKED",
+  "pipeline": "murdoku-async-pipeline/v1",
+  "step": 5,
+  "case": 28,
+  "title": "28. The Duel",
+  "unique_placements": 1,
+  "unique_crime": 1,
+  "answer_hash_matches_registered_key": true,
+  "source": "player-verified download",
+  "spoiler_free": true,
+  "notes": [
+    "Board locked from player-checked solution (hash match).",
+    "Bug was Hugo 'with an outlaw' counting Hugo himself as the outlaw match; fixed in step5_solve.py."
+  ]
+}

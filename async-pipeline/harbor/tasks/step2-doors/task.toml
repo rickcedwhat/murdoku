@@ -1,0 +1,39 @@
+schema_version = "1.4"
+artifacts = [
+  { source = "/app/submission", destination = "submission" },
+]
+
+[task]
+name = "murdoku/step2-doors"
+version = "1.0.0"
+description = "Step 2.6 agent door placement on thick walls"
+authors = []
+keywords = []
+
+[metadata]
+author_name = "unknown"
+author_email = "unknown"
+difficulty = "unknown"
+category = "software_engineering"
+tags = []
+expert_time_estimate_min = 0.0
+junior_time_estimate_min = 0.0
+
+[verifier]
+timeout_sec = 600.0
+collect = []
+
+[verifier.env]
+
+[agent]
+timeout_sec = 900.0
+
+[environment]
+network_mode = "public"
+build_timeout_sec = 600.0
+os = "linux"
+mcp_servers = []
+
+[environment.env]
+
+[solution.env]

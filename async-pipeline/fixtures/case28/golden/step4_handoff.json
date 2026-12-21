@@ -1,0 +1,95 @@
+{
+  "status": "LOCKED",
+  "pipeline": "murdoku-async-pipeline/v1",
+  "step": 4,
+  "locked_by": {
+    "clues": "agent",
+    "portraits": "assets"
+  },
+  "human_required": false,
+  "suspects": [
+    {
+      "name": "Adeline",
+      "clue": "She was not Outside. There was a cactus in her row.",
+      "isVictim": false
+    },
+    {
+      "name": "Bobby",
+      "clue": "He was sitting in a chair in the Saloon.",
+      "isVictim": false
+    },
+    {
+      "name": "Charlotte",
+      "clue": "She was alone. She was beside a shelf.",
+      "isVictim": false
+    },
+    {
+      "name": "Dalton",
+      "clue": "He was the only person on a horse.",
+      "isVictim": false
+    },
+    {
+      "name": "Emil",
+      "clue": "He was one row north of Isaac. He was not in Jail.",
+      "isVictim": false
+    },
+    {
+      "name": "Fred",
+      "clue": "He was west of Vinny.",
+      "isVictim": false
+    },
+    {
+      "name": "Geraldine",
+      "clue": "She was in front of a door. She was not Outside.",
+      "isVictim": false
+    },
+    {
+      "name": "Hugo",
+      "clue": "He was with an outlaw.",
+      "isVictim": false
+    },
+    {
+      "name": "Isaac",
+      "clue": "He was in the first column.",
+      "isVictim": false
+    },
+    {
+      "name": "Jake",
+      "clue": "He was in the Sheriff's Office. Someone was in Jail.",
+      "isVictim": false
+    },
+    {
+      "name": "Kate",
+      "clue": "She was one column west of an outlaw.",
+      "isVictim": false
+    },
+    {
+      "name": "Vinny",
+      "clue": "The Victim. Not an outlaw. He was alone with the murderer.",
+      "isVictim": true
+    }
+  ],
+  "caseClues": [
+    "There are 2 outlaws.",
+    "Both outlaws were alone with a non-outlaw."
+  ],
+  "outlawCount": 2,
+  "victim": "Vinny",
+  "portraits": [
+    "public/people/28-the-duel/adeline.jpg",
+    "public/people/28-the-duel/bobby.jpg",
+    "public/people/28-the-duel/charlotte.jpg",
+    "public/people/28-the-duel/dalton.jpg",
+    "public/people/28-the-duel/emil.jpg",
+    "public/people/28-the-duel/fred.jpg",
+    "public/people/28-the-duel/geraldine.jpg",
+    "public/people/28-the-duel/hugo.jpg",
+    "public/people/28-the-duel/isaac.jpg",
+    "public/people/28-the-duel/jake.jpg",
+    "public/people/28-the-duel/kate.jpg",
+    "public/people/28-the-duel/vinny.jpg"
+  ],
+  "notes": "Clues extracted from START_people + START_caseclues; portraits from existing public assets (recrop optional later).",
+  "portraitMethod": "easyocr-name-anchor (theme-agnostic)",
+  "portraitNote": "Bust above OCR nameplate; works parchment/wood/banner/shield. Validated Case 10 wood+shield."
+}

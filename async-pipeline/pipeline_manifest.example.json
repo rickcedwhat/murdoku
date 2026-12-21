@@ -1,0 +1,182 @@
+{
+  "protocol": "murdoku-async-pipeline/v1",
+  "case": 28,
+  "title": "The Duel",
+  "steps": [
+    {
+      "id": 1,
+      "name": "grid_warp",
+      "status": "LOCKED",
+      "handoff": "step1_warp/grid_handoff_warp.json",
+      "note": "12x12 curved-lattice warp; fixture: fixtures/case28/golden/step1_*",
+      "cv": "cv/step1_warp.py"
+    },
+    {
+      "id": 2,
+      "name": "borders_doors_rooms",
+      "status": "LOCKED",
+      "handoff": "step2_border/step2_locked_handoff.json",
+      "cv": "cv/step2_walls.py + cv/step2_rooms.py",
+      "substeps": [
+        {
+          "id": "2.1",
+          "name": "base",
+          "actor": "cv",
+          "fig": "s2_01_base.jpg"
+        },
+        {
+          "id": "2.2",
+          "name": "all_lines",
+          "actor": "cv",
+          "fig": "s2_02_all_lines.jpg"
+        },
+        {
+          "id": "2.3",
+          "name": "stroke_width",
+          "actor": "cv",
+          "fig": "s2_03_width_along.jpg"
+        },
+        {
+          "id": "2.4",
+          "name": "thick_thin",
+          "actor": "cv",
+          "fig": "s2_04_thick_thin.jpg"
+        },
+        {
+          "id": "2.5",
+          "name": "walls_lock",
+          "actor": "cv",
+          "fig": "s2_05_walls_locked.jpg",
+          "agent_if": "thr_band_ambiguous",
+          "note": "Case28: CV thr 5.1-7.0; agent confirm optional"
+        },
+        {
+          "id": "2.6",
+          "name": "doors_lock",
+          "actor": "agent",
+          "fig": "s2_06_doors.jpg"
+        },
+        {
+          "id": "2.7",
+          "name": "rooms",
+          "actor": "cv",
+          "fig": "s2_07_rooms.jpg"
+        },
+        {
+          "id": "2.8",
+          "name": "locked_board",
+          "actor": "cv",
+          "fig": "s2_08_locked_board.jpg"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "name": "objects",
+      "status": "LOCKED",
+      "handoff": "step3_cells/handoff.json",
+      "substeps": [
+        {
+          "id": "3.1",
+          "name": "cmap_square",
+          "actor": "cv",
+          "deterministic": true,
+          "fig": "s3_01_cmap_square.jpg"
+        },
+        {
+          "id": "3.2",
+          "name": "cmap_lattice",
+          "actor": "cv",
+          "deterministic": true,
+          "fig": "s3_02_cmap_lattice.jpg"
+        },
+        {
+          "id": "3.3",
+          "name": "padded_crops",
+          "actor": "cv",
+          "deterministic": true,
+          "fig": "s3_03_pad_examples.jpg"
+        },
+        {
+          "id": "3.4",
+          "name": "ai_inventory",
+          "actor": "agent",
+          "deterministic": false,
+          "fig": "s3_05_inventory_locked_overlay.jpg"
+        },
+        {
+          "id": "3.5",
+          "name": "lock_overlay",
+          "actor": "cv",
+          "deterministic": true,
+          "fig": "s3_05_inventory_locked_overlay.jpg"
+        }
+      ],
+      "counts": {
+        "objects": 42,
+        "horse": 12,
+        "chair": 7,
+        "shelf": 8,
+        "crate": 5,
+        "table": 4,
+        "cactus": 4,
+        "plant": 2
+      },
+      "note": "cmap lattice+crops CV; objects agent + center-empty; horses single-cell",
+      "cv": "cv/step3_cmap.py"
+    },
+    {
+      "id": 4,
+      "name": "people_clues",
+      "status": "LOCKED",
+      "handoff": "step4_people/handoff.json",
+      "cv": "cv/detect_people_pois.py",
+      "substeps": [
+        {
+          "id": "4.1",
+          "name": "people_page",
+          "actor": "cv",
+          "fig": "s4_01_people_page.jpg"
+        },
+        {
+          "id": "4.2",
+          "name": "case_clues",
+          "actor": "cv",
+          "fig": "s4_02_case_clues.jpg"
+        },
+        {
+          "id": "4.3",
+          "name": "extract",
+          "actor": "agent"
+        },
+        {
+          "id": "4.4",
+          "name": "portraits",
+          "actor": "cv",
+          "fig": "s4_03_portraits.jpg",
+          "method": "easyocr-name-anchor (theme-agnostic)"
+        }
+      ],
+      "victim": "Vinny",
+      "outlawCount": 2
+    },
+    {
+      "id": 5,
+      "name": "solve",
+      "status": "DEFERRED"
+    }
+  ],
+  "defaults_from_case28": {
+    "step2_working_base": "shaded_warp",
+    "step2_wall_thr": 5.1,
+    "step2_wall_thr_band": [
+      5.1,
+      7.0
+    ],
+    "walls_actor": "cv",
+    "walls_agent_confirm": "only_if_ambiguous",
+    "doors_actor": "agent",
+    "portrait_method": "easyocr-name-anchor",
+    "human_required": false
+  }
+}

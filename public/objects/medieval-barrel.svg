@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Barrel">
+  <ellipse cx="50" cy="86" rx="28" ry="7" fill="#2a2523" opacity=".22"/>
+  <!-- body -->
+  <path d="M28 28c0-6 10-12 22-12s22 6 22 12v44c0 6-10 12-22 12s-22-6-22-12z" fill="#a67c52" stroke="#40372e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M32 30c1-4 9-9 18-9s17 5 18 9" fill="#c49a6c"/>
+  <!-- staves -->
+  <path d="M40 20v56M50 18v60M60 20v56" fill="none" stroke="#7a5a3a" stroke-width="2" opacity=".55"/>
+  <!-- iron bands -->
+  <path d="M29 38h42M29 62h42" fill="none" stroke="#4a4a50" stroke-width="5" stroke-linecap="round"/>
+  <path d="M29 38h42M29 62h42" fill="none" stroke="#6e6e76" stroke-width="2" stroke-linecap="round"/>
+  <!-- top rim -->
+  <ellipse cx="50" cy="28" rx="20" ry="9" fill="#8d6848" stroke="#40372e" stroke-width="3"/>
+  <ellipse cx="50" cy="28" rx="13" ry="5.5" fill="#b8895c"/>
+</svg>
