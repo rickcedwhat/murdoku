@@ -28,7 +28,8 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 CV = ROOT / "cv"
 HARBOR_DIR = ROOT / "harbor"
-PY = Path("/tmp/c28/venv/bin/python3")
+
+PY = Path(sys.executable)
 GOLD28 = ROOT / "fixtures" / "case28" / "golden"
 
 CASES = {
@@ -40,9 +41,10 @@ CASES = {
         "n_cmap": 9,
         "portrait_cols": 3,
         "start": {
-            "diag": Path("/tmp/c26/async/START_diag.jpg"),
-            "map": Path("/tmp/c26/async/START_map.jpg"),
-            "people": Path("/tmp/c26/async/START_people.jpg"),
+            "page": ROOT / "fixtures/case26/START/START_page.jpg",
+            "diag": ROOT / "fixtures/case26/START/START_diag.jpg",
+            "map": ROOT / "fixtures/case26/START/START_map.jpg",
+            "people": ROOT / "fixtures/case26/START/START_people.jpg",
         },
         "names": [
             "Archibald",
@@ -56,22 +58,28 @@ CASES = {
             "Valeria",
         ],
         "agent_doors": None,  # no golden doors file yet
-        "agent_clues": Path("/tmp/c26/async/step4_people/clues_handoff.json"),
-        "agent_objects": Path("/tmp/c26/async/step3_hybrid/cells_handoff.json"),
+        "agent_clues": ROOT / "fixtures/case26/golden/clues_handoff.json",
+        "agent_objects": ROOT / "fixtures/case26/golden/cells_handoff.json",
     },
     27: {
         "name": "The Oregon Trail",
         "rows": 9,
         "cols": 12,
         "thr": 5.0,
-        # step3_cmap is square-n today; use cols (wider axis) and note in report
+        # rectangular board; Step 3 page path uses Step-1 rows×cols (not square-n)
         "n_cmap": 12,
         "portrait_cols": 3,
         "start": {
-            "diag": Path("/tmp/c27/async/START_diag.jpg"),
-            "map": Path("/tmp/c27/async/START_map.jpg"),
-            "people": Path("/tmp/c27/async/START_people.jpg"),
+            "page": ROOT / "fixtures/case27/START/START_page.jpg",
+            "diag": ROOT / "fixtures/case27/START/START_diag.jpg",
+            "map": ROOT / "fixtures/case27/START/START_map.jpg",
+            "people": ROOT / "fixtures/case27/START/START_people.jpg",
         },
+        # Multi-panel page (cmap + legend + schematic + murderer box). CV locate
+        # on full paper / right-bottom steals the answer chrome; agent locks the
+        # schematic inset. Paper detect (1.2) still runs on START_page first.
+        "schematic_xywh": [141, 1092, 760, 700],
+        "schematic_xywh_locked_by": "agent",
         "names": [
             "Alice",
             "Buck",
@@ -84,17 +92,21 @@ CASES = {
             "Viviana",
         ],
         "agent_doors": None,
-        "agent_clues": Path("/tmp/c27/async/step4_people/clues_handoff.json"),
-        "agent_objects": Path("/tmp/c27/async/step3_hybrid/cells_handoff.json"),
+        "agent_clues": ROOT / "fixtures/case27/golden/clues_handoff.json",
+        "agent_objects": ROOT / "fixtures/case27/golden/cells_handoff.json",
     },
     28: {
         "name": "The Duel",
+        # The split diagram photo includes a strip of the map and an answer
+        # box. These coordinates apply only to that photo, never to a full page.
+        "diag_xywh": [0, 134, 578, 615],
         "rows": 12,
         "cols": 12,
         "thr": 5.1,
         "n_cmap": 12,
         "portrait_cols": 4,
         "start": {
+            "page": ROOT / "fixtures/case28/START/START_page.jpg",
             "diag": ROOT / "fixtures/case28/START/START_diag.jpg",
             "map": ROOT / "fixtures/case28/START/START_map.jpg",
             "legend": ROOT / "fixtures/case28/START/START_legend.jpg",
@@ -371,82 +383,100 @@ STEP1_SUBSTEPS = [
         "id": "1.1",
         "title": "START page",
         "what": "Full photographed book page (may include cmap art + schematic + chrome).",
-        "how": "Provided by case prep — not computed.",
+        "how": "Provided by case prep — not computed. Prefer START_page / configured page; never a map stub or a pre-cropped diag.",
         "inp": "case START pack",
-        "out": "START_page.jpg",
-        "asset": "START_page.jpg",
+        "out": "s1_1_start.jpg (= START_page.jpg)",
+        "asset": "s1_1_start.jpg",
     },
     {
         "id": "1.2",
-        "title": "Coarse schematic ROI",
-        "what": "Rough rectangle on the page that still contains the whole schematic board.",
-        "how": "CV locate_schematic_crop on 1.1; agent may lock schematic_xywh when multi-panel / CV gate fails.",
+        "title": "Paper",
+        "what": "Find the book page (sheet of paper) in the photo.",
+        "how": "Same as Step 3.2: GrabCut with photo-border = non-page, center = page. Background-agnostic.",
         "inp": "1.1",
-        "out": "s1_2_coarse_roi.jpg (orange box on page)",
-        "asset": "s1_2_coarse_roi.jpg",
+        "out": "s1_2_paper.jpg",
+        "asset": "s1_2_paper.jpg",
+    },
+    {
+        "id": "1.2b",
+        "title": "Shadow",
+        "what": "If the left gutter shadow is harsh, stitch a one-pass deshadow into the original page.",
+        "how": "Gate on left-vs-mid paper darkness. When needed and a generated deshadow exists, register it, replace only the lighting-changed left band, and keep the original pixels elsewhere. Otherwise pass the original page through.",
+        "inp": "1.1 + 1.2",
+        "out": "s1_2b_shadow.jpg",
+        "asset": "s1_2b_shadow.jpg",
     },
     {
         "id": "1.3",
-        "title": "Ruled outer borders",
-        "what": "Lock the four outer ink borders (not crop-edge / drop-shadow).",
-        "how": "Ruled-line score + snap inside 1.2 ROI; store outer_hl / outer_vl in page coords.",
+        "title": "Schematic parchment",
+        "what": "Floating parchment scrap that holds the schematic (inside 1.2 paper).",
+        "how": "Locate diagram dark-border core in the paper, then ring-expand while parchment-like until page stock / shadow (1.2-style grow). Agent may lock schematic_xywh when needed.",
         "inp": "1.1 + 1.2",
-        "out": "s1_3_ruled_outers.jpg (green box only)",
-        "asset": "s1_3_ruled_outers.jpg",
+        "out": "s1_3_coarse_roi.jpg (orange box on page)",
+        "asset": "s1_3_coarse_roi.jpg",
     },
     {
         "id": "1.4",
-        "title": "Schematic crop",
-        "what": "Extract the board with fixed breathing pads from locked outers.",
-        "how": "_crop_xywh_from_outers (+ optional top-only label trim).",
+        "title": "Ruled outer borders",
+        "what": "Lock the four outer ink borders (not crop-edge / drop-shadow).",
+        "how": "Ruled-line score + snap inside 1.3 parchment; store outer_hl / outer_vl in page coords.",
         "inp": "1.1 + 1.3",
-        "out": "s1_4_crop.jpg",
-        "asset": "s1_4_crop.jpg",
+        "out": "s1_4_ruled_outers.jpg (green box only)",
+        "asset": "s1_4_ruled_outers.jpg",
     },
     {
         "id": "1.5",
-        "title": "Grid size",
-        "what": "Measure rows × cols from ink evidence between locked outers.",
-        "how": "Morph projections → interior peaks → median period → round(span/period). Fig shows peaks + math.",
-        "inp": "1.4 + 1.3",
-        "out": "s1_5_grid_size.jpg",
-        "asset": "s1_5_grid_size.jpg",
+        "title": "Schematic crop",
+        "what": "Extract the board with fixed breathing pads from locked outers.",
+        "how": "_crop_xywh_from_outers (+ optional top-only label trim).",
+        "inp": "1.1 + 1.4",
+        "out": "s1_5_crop.jpg",
+        "asset": "s1_5_crop.jpg",
     },
     {
         "id": "1.6",
-        "title": "Seed lattice",
-        "what": "(rows+1) H and (cols+1) V seed lines between locked outers.",
-        "how": "In-crop peaks → force outers to 1.3 → even ladder if spacing CV>0.12.",
-        "inp": "1.4 + 1.5",
-        "out": "s1_6_seed_lattice.jpg",
-        "asset": "s1_6_seed_lattice.jpg",
+        "title": "Grid size",
+        "what": "Measure rows × cols from ink evidence between locked outers.",
+        "how": "Morph projections → interior peaks → median period → round(span/period). Fig shows peaks + math.",
+        "inp": "1.5 + 1.4",
+        "out": "s1_6_grid_size.jpg",
+        "asset": "s1_6_grid_size.jpg",
     },
     {
         "id": "1.7",
-        "title": "Source mesh",
-        "what": "Intersection mesh following paper curl, including the curved diagram border.",
-        "how": "Quadratic border + Coons; neighbor spacing; edge sandwich (mid vs both sides); one quadratic/line.",
-        "inp": "1.4 + 1.6",
-        "out": "s1_7_curved_mesh.jpg",
-        "asset": "s1_7_curved_mesh.jpg",
+        "title": "Seed lattice",
+        "what": "(rows+1) H and (cols+1) V seed lines between locked outers.",
+        "how": "In-crop peaks → force outers to 1.4 → even ladder if spacing CV>0.12.",
+        "inp": "1.5 + 1.6",
+        "out": "s1_7_seed_lattice.jpg",
+        "asset": "s1_7_seed_lattice.jpg",
     },
     {
         "id": "1.8",
-        "title": "Warp",
-        "what": "Rectify board to a square pixel lattice.",
-        "how": "remap_mesh_to_lattice (bilinear). Case-26-only second straighten gated.",
-        "inp": "1.4 + 1.7",
-        "out": "s1_8_warp.jpg",
-        "asset": "s1_8_warp.jpg",
+        "title": "Source mesh",
+        "what": "Intersection mesh following paper curl, including the curved diagram border.",
+        "how": "Quadratic border + Coons; neighbor spacing; edge sandwich (mid vs both sides); one quadratic/line.",
+        "inp": "1.5 + 1.7",
+        "out": "s1_8_curved_mesh.jpg",
+        "asset": "s1_8_curved_mesh.jpg",
     },
     {
         "id": "1.9",
+        "title": "Warp",
+        "what": "Rectify board to a square pixel lattice.",
+        "how": "remap_mesh_to_lattice (bilinear). Case-26-only second straighten gated.",
+        "inp": "1.5 + 1.8",
+        "out": "s1_9_warp.jpg",
+        "asset": "s1_9_warp.jpg",
+    },
+    {
+        "id": "1.10",
         "title": "Dest lattice",
         "what": "Even indexed H/V lines on the warp (handoff geometry).",
         "how": "Overlay h_lines_warped / v_lines_warped — no second remap.",
-        "inp": "1.8",
-        "out": "s1_9_warp_lattice.jpg",
-        "asset": "s1_9_warp_lattice.jpg",
+        "inp": "1.9",
+        "out": "s1_10_warp_lattice.jpg",
+        "asset": "s1_10_warp_lattice.jpg",
     },
 ]
 
@@ -476,8 +506,10 @@ def nav_for(case_id: int, steps_ok: dict) -> str:
             return "✗"
         return "·"
 
+    # Hub is two levels up (runs/<stamp>/index.html ← caseN/report/).
     links = [
-        ("index.html", "Index"),
+        ("../../index.html", "← All cases"),
+        ("index.html", "Case"),
         ("step1_size.html", f"Step 1 {mark(1)}"),
         ("step2_rooms.html", f"Step 2 {mark(2)}"),
         ("step3_cells.html", f"Step 3 {mark(3)}"),
@@ -485,7 +517,11 @@ def nav_for(case_id: int, steps_ok: dict) -> str:
     ]
     if case_id == 28:
         links.append(("step5_solve.html", f"Step 5 {mark(5)}"))
-    return "<nav>" + "".join(f"<a href='./{h}'>{escape(t)}</a>" for h, t in links) + "</nav>"
+    parts = []
+    for href, label in links:
+        prefix = "" if href.startswith(".") or href.startswith("/") else "./"
+        parts.append(f"<a href='{prefix}{href}'>{escape(label)}</a>")
+    return "<nav>" + "".join(parts) + "</nav>"
 
 
 def overlay_walls(warp_path: Path, walls: dict, out_path: Path, doors: list) -> None:
@@ -632,7 +668,14 @@ def substep_card(
     )
 
 
-def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> dict:
+def run_case(
+    case_id: int,
+    work_root: Path,
+    *,
+    harbor_agents: bool = False,
+    max_step: int = 5,
+    from_scratch: bool = False,
+) -> dict:
     cfg = CASES[case_id]
     work = work_root / f"case{case_id}"
     if work.exists():
@@ -657,11 +700,30 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
             continue
         shutil.copy2(src, work / "START" / fname)
         shutil.copy2(src, assets / fname)
-    # Prefer page as Fig 1.1; fall back to diag only if no page provided.
-    if (assets / "START_page.jpg").exists():
-        pass
-    elif (assets / "START_diag.jpg").exists():
-        shutil.copy2(assets / "START_diag.jpg", assets / "START_page.jpg")
+    # Fig 1.1 = full unedited START page (PIPELINE contract).
+    # Prefer configured `page`. Never show the color-map stub or a pre-cropped
+    # diag when a real page exists (Case 29 regression: page73 → tiny diag).
+    # Split packs without a page photo: Fig 1.1 = START_diag (the unedited
+    # schematic photo). Step 3 still uses START_map as its board photograph.
+    has_real_page = bool(cfg["start"].get("page")) and Path(cfg["start"]["page"]).exists()
+    page_work = work / "START" / "START_page.jpg"
+    map_work = work / "START" / "START_map.jpg"
+    diag_work = work / "START" / "START_diag.jpg"
+    if has_real_page:
+        fig11 = page_work
+    elif diag_work.exists():
+        fig11 = diag_work
+    else:
+        fig11 = page_work if page_work.exists() else None
+    if fig11 is not None and fig11.exists():
+        shutil.copy2(fig11, assets / "s1_1_start.jpg")
+        shutil.copy2(fig11, assets / "START_page.jpg")
+    # Step 3 page path: real multi-panel page, else color-map photo (not diag).
+    if not has_real_page:
+        if map_work.exists():
+            shutil.copy2(map_work, page_work)
+        elif not page_work.exists() and diag_work.exists():
+            shutil.copy2(diag_work, page_work)
 
     times: dict[str, float] = {}
     steps_ok: dict[int, bool | None] = {1: None, 2: None, 3: None, 4: None, 5: None}
@@ -669,8 +731,11 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
     notes: list[str] = []
     t_all = time.perf_counter()
     doors: list = []
+    notes.append(f"Bench: max_step={max_step}; from_scratch={from_scratch}; py={PY}")
     if harbor_agents:
         notes.append("Harbor agents enabled — Steps 2.6 / 3.4 will run via Harbor (no golden replay).")
+    elif from_scratch or max_step <= 3:
+        notes.append("From-scratch CV — no prior door/inventory locks re-applied.")
     else:
         doors = load_doors(cfg.get("agent_doors"))
         if doors:
@@ -680,36 +745,46 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
 
     # --- Step 1 ---
     step1 = work / "step1_warp"
+    # Step 3 may have put a color map at START_page for a split photo
+    # pack. Use the same source as Fig 1.1 even if a configured page is absent.
+    step1_input = page_work if has_real_page else diag_work
     try:
+        step1_cmd = [
+            str(PY),
+            str(CV / "step1_warp.py"),
+            "--diag",
+            str(step1_input),
+            "--out-dir",
+            str(step1),
+            "--rows",
+            str(cfg["rows"]),
+            "--cols",
+            str(cfg["cols"]),
+            "--warp-size",
+            "840",
+        ]
+        panel = cfg.get("schematic_xywh" if has_real_page else "diag_xywh")
+        if panel:
+            step1_cmd += ["--schematic-xywh", *map(str, panel)]
+            notes.append(f"Step1 diagram panel on {step1_input.name}: {panel}")
         run_cmd(
-            [
-                str(PY),
-                str(CV / "step1_warp.py"),
-                "--diag",
-                str(work / "START" / "START_diag.jpg"),
-                "--out-dir",
-                str(step1),
-                "--rows",
-                str(cfg["rows"]),
-                "--cols",
-                str(cfg["cols"]),
-                "--warp-size",
-                "840",
-            ],
+            step1_cmd,
             times,
             "step1_warp",
         )
-        # Chronological Step 1 artifacts (PIPELINE.md Fig 1.2–1.8).
+        # Chronological Step 1 artifacts (PIPELINE.md Fig 1.2–1.10).
         for name in (
-            "s1_2_coarse_roi.jpg",
-            "s1_3_ruled_outers.jpg",
-            "s1_4_crop.jpg",
-            "s1_5_grid_size.jpg",
-            "s1_6_seed_lattice.jpg",
-            "s1_7_curved_mesh.jpg",
-            "s1_8_warp.jpg",
-            "s1_9_warp_lattice.jpg",
+            "s1_2_paper.jpg",
+            "s1_3_coarse_roi.jpg",
+            "s1_4_ruled_outers.jpg",
+            "s1_5_crop.jpg",
+            "s1_6_grid_size.jpg",
+            "s1_7_seed_lattice.jpg",
+            "s1_8_curved_mesh.jpg",
+            "s1_9_warp.jpg",
+            "s1_10_warp_lattice.jpg",
             # legacy aliases for harbor / older links
+            "s1_9_warp_lattice.jpg",
             "crop.jpg",
             "curved_lattice.jpg",
             "warp.jpg",
@@ -719,7 +794,9 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
                 shutil.copy2(step1 / name, assets / name if name.startswith("s1_") else assets / f"step1_{name}")
         hand1 = json.loads((step1 / "grid_handoff_warp.json").read_text())
         # Keep legacy step1_grid.jpg alias of dest lattice.
-        if (step1 / "s1_9_warp_lattice.jpg").exists():
+        if (step1 / "s1_10_warp_lattice.jpg").exists():
+            shutil.copy2(step1 / "s1_10_warp_lattice.jpg", assets / "step1_grid.jpg")
+        elif (step1 / "s1_9_warp_lattice.jpg").exists():
             shutil.copy2(step1 / "s1_9_warp_lattice.jpg", assets / "step1_grid.jpg")
         elif (step1 / "warp.jpg").exists():
             warp = cv2.imread(str(step1 / "warp.jpg"))
@@ -758,7 +835,9 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
     try:
         if not steps_ok[1]:
             raise RuntimeError("step1 failed")
-        lattice_jpg = step1 / "s1_9_warp_lattice.jpg"
+        lattice_jpg = step1 / "s1_10_warp_lattice.jpg"
+        if not lattice_jpg.exists():
+            lattice_jpg = step1 / "s1_9_warp_lattice.jpg"
         if not lattice_jpg.exists():
             lattice_jpg = step1 / "grid_on_warp.jpg"
         run_cmd(
@@ -837,41 +916,71 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
     step3 = work / "step3_cells"
     n_objects = 0
     try:
+        if not steps_ok[1]:
+            raise RuntimeError("step1 failed")
+        page = work / "START" / "START_page.jpg"
+        if not page.exists():
+            page = work / "START" / "START_map.jpg"
+        walls_hand = step2 / "walls_handoff.json"
+        step1_hand = step1 / "grid_handoff_warp.json"
+        cmd3 = [
+            str(PY),
+            str(CV / "step3_page.py"),
+            "--page",
+            str(page),
+            "--out-dir",
+            str(step3),
+            "--step1-handoff",
+            str(step1_hand),
+            "--warp-size",
+            "840",
+        ]
+        if walls_hand.exists():
+            cmd3.extend(["--walls-handoff", str(walls_hand)])
+        run_cmd(cmd3, times, "step3_page")
         run_cmd(
             [
                 str(PY),
-                str(CV / "step3_cmap.py"),
-                "--map",
-                str(work / "START" / "START_map.jpg"),
+                str(CV / "step3_page.py"),
                 "--out-dir",
                 str(step3),
-                "--n",
-                str(cfg["n_cmap"]),
-                "--size",
-                "840",
+                "--crops-only",
             ],
             times,
-            "step3_cmap",
+            "step3_crops",
         )
         for name in (
-            "cmap_square.jpg",
-            "cmap_lattice.jpg",
+            "s3_1_page.jpg",
+            "s3_2_paper.jpg",
+            "s3_3_map_borders.jpg",
+            "s3_4_crop.jpg",
+            "s3_5_corners.jpg",
+            "s3_6_lattice.jpg",
+            "s3_7_src_mesh.jpg",
+            "s3_8_warp.jpg",
+            "s3_9_warp_lattice.jpg",
+            "s3_10_padded_mosaic.jpg",
             "padded_mosaic.jpg",
             "batch_rows_0_2.jpg",
             "batch_rows_3_5.jpg",
             "batch_rows_6_8.jpg",
+            "batch_rows_9_9.jpg",
             "batch_rows_9_11.jpg",
+            # legacy aliases
+            "cmap_square.jpg",
+            "cmap_lattice.jpg",
         ):
             if (step3 / name).exists():
-                shutil.copy2(step3 / name, assets / f"step3_{name}")
+                dest = name if name.startswith("s3_") else f"step3_{name}"
+                shutil.copy2(step3 / name, assets / dest)
 
-        if harbor_agents:
+        if harbor_agents and max_step >= 4:
             obj_hand = run_harbor_agent(work, "3.4", case_id, times, "step3_harbor_inventory")
             obj = json.loads(obj_hand.read_text())
             n_objects = int(obj.get("counts", {}).get("objects") or len(obj.get("objects") or []))
             notes.append(f"Harbor Step 3.4 locked {n_objects} objects.")
             shutil.copy2(obj_hand, assets / "step3_objects_handoff.json")
-        else:
+        elif not from_scratch and max_step > 3:
             obj_path = cfg.get("agent_objects")
             if obj_path and Path(obj_path).exists():
                 obj = json.loads(Path(obj_path).read_text())
@@ -882,9 +991,13 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
                 (step3 / "agent_objects_ref.json").write_text(
                     json.dumps({"source": str(obj_path), "n_objects": n_objects}, indent=2)
                 )
-        if cfg["rows"] != cfg["cols"]:
+        else:
+            notes.append("Step 3 CV only (page mesh → warp → padded crops); inventory not run.")
+        if (step3 / "crops_handoff.json").exists():
+            crops = json.loads((step3 / "crops_handoff.json").read_text())
             notes.append(
-                f"Board is {cfg['rows']}×{cfg['cols']}; step3_cmap ran square n={cfg['n_cmap']}."
+                f"Step3 crops {crops.get('rows')}×{crops.get('cols')} "
+                f"pad={crops.get('pad_frac')} n={crops.get('n') or crops.get('rows')}"
             )
         steps_ok[3] = True
     except Exception as e:
@@ -898,69 +1011,73 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
     # --- Step 4 ---
     step4 = work / "step4_people"
     step4.mkdir(exist_ok=True)
-    try:
-        people = cfg["start"].get("people_full") or cfg["start"]["people"]
-        run_cmd(
-            [
-                str(PY),
-                str(CV / "detect_people_pois.py"),
-                str(people),
-                "--names",
-                ",".join(cfg["names"]),
-                "--out",
-                str(step4 / "portraits"),
-                "--publish",
-                str(step4 / "public_people"),
-                "--cols",
-                str(cfg["portrait_cols"]),
-                "--side-main",
-                "270",
-                "--side-right",
-                "210",
-            ],
-            times,
-            "step4_portraits",
-        )
-        poi = json.loads((step4 / "portraits" / "poi.json").read_text())
-        shutil.copy2(people, assets / "step4_people_page.jpg")
-        # contact sheet of portraits
-        ports = sorted((step4 / "portraits").glob("*.jpg"))
-        ports = [p for p in ports if p.name != "overlay.jpg"]
-        tiles = []
-        for p in ports[:24]:
-            im = cv2.imread(str(p))
-            if im is None:
-                continue
-            tiles.append(cv2.resize(im, (120, 120)))
-        if tiles:
-            cols = min(6, len(tiles))
-            rows = (len(tiles) + cols - 1) // cols
-            while len(tiles) < rows * cols:
-                tiles.append(np.full((120, 120, 3), 240, np.uint8))
-            sheet = np.vstack(
-                [np.hstack(tiles[i * cols : (i + 1) * cols]) for i in range(rows)]
+    portrait_info: dict = {}
+    if max_step < 4:
+        notes.append("Skipped Step 4 (max_step < 4).")
+        steps_ok[4] = None
+    else:
+        try:
+            people = cfg["start"].get("people_full") or cfg["start"]["people"]
+            run_cmd(
+                [
+                    str(PY),
+                    str(CV / "detect_people_pois.py"),
+                    str(people),
+                    "--names",
+                    ",".join(cfg["names"]),
+                    "--out",
+                    str(step4 / "portraits"),
+                    "--publish",
+                    str(step4 / "public_people"),
+                    "--cols",
+                    str(cfg["portrait_cols"]),
+                    "--side-main",
+                    "270",
+                    "--side-right",
+                    "210",
+                ],
+                times,
+                "step4_portraits",
             )
-            cv2.imwrite(str(assets / "step4_portraits.jpg"), sheet)
-        if (step4 / "portraits" / "overlay.jpg").exists():
-            shutil.copy2(step4 / "portraits" / "overlay.jpg", assets / "step4_poi_overlay.jpg")
-        clues_src = cfg.get("agent_clues")
-        if clues_src and Path(clues_src).exists():
-            shutil.copy2(clues_src, step4 / "clues_handoff.json")
-            notes.append("Agent clues re-applied from prior lock.")
-        steps_ok[4] = True
-        portrait_info = {
-            "matched": poi.get("matched"),
-            "missing": poi.get("missing"),
-        }
-    except Exception as e:
-        steps_ok[4] = False
-        errors.append(f"step4: {e}")
-        portrait_info = {}
-        traceback.print_exc()
+            poi = json.loads((step4 / "portraits" / "poi.json").read_text())
+            shutil.copy2(people, assets / "step4_people_page.jpg")
+            ports = sorted((step4 / "portraits").glob("*.jpg"))
+            ports = [p for p in ports if p.name != "overlay.jpg"]
+            tiles = []
+            for p in ports[:24]:
+                im = cv2.imread(str(p))
+                if im is None:
+                    continue
+                tiles.append(cv2.resize(im, (120, 120)))
+            if tiles:
+                cols = min(6, len(tiles))
+                rows = (len(tiles) + cols - 1) // cols
+                while len(tiles) < rows * cols:
+                    tiles.append(np.full((120, 120, 3), 240, np.uint8))
+                sheet = np.vstack(
+                    [np.hstack(tiles[i * cols : (i + 1) * cols]) for i in range(rows)]
+                )
+                cv2.imwrite(str(assets / "step4_portraits.jpg"), sheet)
+            if (step4 / "portraits" / "overlay.jpg").exists():
+                shutil.copy2(step4 / "portraits" / "overlay.jpg", assets / "step4_poi_overlay.jpg")
+            clues_src = cfg.get("agent_clues")
+            if clues_src and Path(clues_src).exists():
+                shutil.copy2(clues_src, step4 / "clues_handoff.json")
+                notes.append("Agent clues re-applied from prior lock.")
+            steps_ok[4] = True
+            portrait_info = {
+                "matched": poi.get("matched"),
+                "missing": poi.get("missing"),
+            }
+        except Exception as e:
+            steps_ok[4] = False
+            errors.append(f"step4: {e}")
+            portrait_info = {}
+            traceback.print_exc()
 
     # --- Step 5 (28 only) ---
     step5_info = {}
-    if case_id == 28:
+    if case_id == 28 and max_step >= 5:
         try:
             run_cmd(
                 [
@@ -982,22 +1099,25 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
             steps_ok[5] = False
             errors.append(f"step5: {e}")
             traceback.print_exc()
+    elif case_id == 28:
+        notes.append("Skipped Step 5 (max_step < 5).")
+        steps_ok[5] = None
 
     times["total"] = round(time.perf_counter() - t_all, 3)
 
     # --- HTML pages ---
     nav = nav_for(case_id, steps_ok)
     miss = (portrait_info or {}).get("missing") or []
+    required = [i for i in (1, 2, 3, 4, 5) if i <= max_step and not (i == 5 and case_id != 28)]
     if not steps_ok.get(1):
         status_line = "FAIL — Step 1"
-    elif not all(steps_ok.get(i) for i in (2, 3, 4)):
-        status_line = "FAIL — later CV step"
-    elif case_id == 28 and not steps_ok.get(5):
-        status_line = "FAIL — Step 5"
-    elif miss:
+    elif any(steps_ok.get(i) is False for i in required):
+        bad = [i for i in required if steps_ok.get(i) is False]
+        status_line = f"FAIL — Step {bad[0]}"
+    elif miss and max_step >= 4:
         status_line = f"PARTIAL — missing portraits: {', '.join(miss)}"
     else:
-        status_line = "PASS"
+        status_line = f"PASS — Steps 1–{max_step}"
 
     timing_rows = "".join(
         f"<tr><td>{escape(k)}</td><td>{v:.3f}s</td></tr>" for k, v in times.items()
@@ -1149,7 +1269,7 @@ def run_case(case_id: int, work_root: Path, *, harbor_agents: bool = False) -> d
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--cases", default="26,27,28")
+    ap.add_argument("--cases", default="28,29", help="Comma-separated case numbers. Cases 26 and 27 need local fixture packs.")
     ap.add_argument(
         "--work",
         type=Path,
@@ -1162,18 +1282,39 @@ def main() -> None:
         action="store_true",
         help="Run Steps 2.6 / 3.4 via Harbor (Codex) instead of replaying prior locks",
     )
+    ap.add_argument(
+        "--max-step",
+        type=int,
+        default=5,
+        choices=[1, 2, 3, 4, 5],
+        help="Stop after this pipeline step (1–5). Use 3 for CV board bench.",
+    )
+    ap.add_argument(
+        "--from-scratch",
+        action="store_true",
+        help="Do not re-apply prior door/inventory locks; CV-only through max-step",
+    )
     args = ap.parse_args()
     args.work.mkdir(parents=True, exist_ok=True)
     case_ids = [int(x) for x in args.cases.split(",") if x.strip()]
     reports = []
     for cid in case_ids:
-        print(f"\n===== CLEAN CASE {cid} =====", flush=True)
-        reports.append(run_case(cid, args.work, harbor_agents=args.harbor_agents))
+        print(f"\n===== CLEAN CASE {cid} (max_step={args.max_step}) =====", flush=True)
+        reports.append(
+            run_case(
+                cid,
+                args.work,
+                harbor_agents=args.harbor_agents,
+                max_step=args.max_step,
+                from_scratch=args.from_scratch or args.max_step <= 3,
+            )
+        )
 
     hub = args.work / "index.html"
     cards = []
     for r in reports:
-        cls = "ok" if r["status"] == "PASS" else "bad"
+        ok = str(r.get("status", "")).startswith("PASS")
+        cls = "ok" if ok else "bad"
         cards.append(
             f"<a class='card' href='case{r['case']}/report/'>"
             f"<strong>Case {r['case']} — {escape(r['title'])}</strong> "
@@ -1182,16 +1323,33 @@ def main() -> None:
             f"total {r['timing_sec'].get('total', 0):.1f}s · "
             f"steps {r['steps_ok']}</div></a>"
         )
-    mode = "Harbor agents + CV" if args.harbor_agents else "CV (+ prior locks)"
+    if args.harbor_agents:
+        mode = "Harbor agents + CV"
+    elif args.from_scratch or args.max_step <= 3:
+        mode = f"CV from-scratch through Step {args.max_step}"
+    else:
+        mode = "CV (+ prior locks)"
+    label = ",".join(str(c) for c in case_ids)
     write_html(
         hub,
-        "Clean pipeline runs — 26 / 27 / 28",
+        f"Clean pipeline runs — {label}",
         "",
-        f"<p>Fresh START→handoffs with step-through reports (async-pipeline/v1 · {escape(mode)}).</p>"
+        f"<p>Fresh START→handoffs with step-through reports "
+        f"(async-pipeline/v1 · {escape(mode)}).</p>"
         + "".join(cards),
     )
     (args.work / "all_runs.json").write_text(json.dumps({"reports": reports}, indent=2) + "\n")
     print("\nHUB", hub)
+
+    # Heuristic auto-grade (obvious 1.1 / 1.2 / 1.5 issues) — overwrites hub
+    # with grade cards; original completion hub saved as index.pipeline.html.
+    try:
+        from grade_bench import grade_run
+
+        grade_run(args.work)
+        print("GRADE", args.work / "grade.json")
+    except Exception as e:
+        print(f"grade_bench skipped: {e}")
 
 
 if __name__ == "__main__":

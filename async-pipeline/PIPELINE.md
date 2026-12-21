@@ -4,6 +4,17 @@ Protocol for every new case. **Deterministic structure & artifacts**; CV and vis
 
 Human review is optional QA, **not** a pipeline step. Gates are: CV outputs → (agent only where specified) → handoff JSON → report HTML.
 
+## Live camera entry point
+
+Install NumPy and OpenCV in your Python environment and run `python3 -B async-pipeline/tools/authoring_server.py` from the repository root. The API listens on the loopback interface at port 5181. Run `python3 -B async-pipeline/tools/test_board_geometry.py` to exercise capture and review without starting an agent. Extra photo checks for cases 26–28 run only when you supply the local page images and corresponding puzzles.
+
+
+For new cases the Authoring Desk uses `cv/board_geometry.py`. The batch report procedure below remains available for saved cases. The local `POST /scan` endpoint evaluates a single full-page frame in memory. The map and schematic must independently resolve to the same grid dimensions. The schematic provides the walls, with the map supplying evidence for ambiguous lines. The browser compares corners, dimensions and walls across three frames and keeps the best frame with its own fitted preview.
+
+The same camera stream stays open for the people page. Local `POST /scan/people` uses `cv/people_capture.py` to reject a visible grid and look for stacked lines of legible text across the page. `POST /scan/clues` uses a lighter text check for optional clue sheets. Neither route writes frames to disk. The browser compares coarse text masks over four frames and retains the sharpest stable JPEG. The text axis and the board rotation determine which way to turn the image. A manual capture and a clockwise rotation control cover uncommon layouts and changes in camera orientation. This check does not count portraits or verify every clue.
+
+On **Create case**, the server rechecks the selected JPEG and writes the rectified diagram, map, labels and geometry into the run. Clean partitions go directly to identification with the standard room and wall files. Ambiguous ones go to the room agent with the orange edges marked on the proposal. Wall markers are hints for the agent to check. Camera runs skip the manual crop and threshold sweep. Preview frames never enter the agent queue.
+
 ## Global rules
 
 1. **Ignore prior case JSON as GT** until this run’s handoff is locked.
@@ -19,7 +30,7 @@ Human review is optional QA, **not** a pipeline step. Gates are: CV outputs → 
 | File | Role |
 |------|------|
 | `START_page.jpg` (preferred) / raw book page | **True Step-1 input** — full photographed page (may contain map + schematic + chrome) |
-| `START_diag.jpg` | Optional legacy alias: pre-cropped schematic only. Prefer deriving this as the **output of 1.2**, not as Fig 1.1 |
+| `START_diag.jpg` | Optional legacy alias: pre-cropped schematic only. Prefer deriving this as the **output of 1.3**, not as Fig 1.1 |
 | `START_map.jpg` / `START_cmap.jpg` | Color map names + art |
 | `START_legend.jpg` | Object kinds |
 | `START_people.jpg` / `START_caseclues.jpg` | POIs / clues |
@@ -28,38 +39,41 @@ Human review is optional QA, **not** a pipeline step. Gates are: CV outputs → 
 
 Figures are **strictly chronological**: each Fig. 1.N is the *output of substep 1.N*, never a flash-forward of a later lock. Do not invent case-specific alternate Step-1 methods — change the contract here first, then the code.
 
-Script: `async-pipeline/cv/step1_warp.py` (1.3+). Substep **1.2** may be CV, agent, or both.
+Script: `async-pipeline/cv/step1_warp.py` (1.2+). Substep **1.3** may be CV, agent, or both.
 
 | # | Substep | What | How (fixed) | Input | Output artifact / Fig |
 |---|---------|------|-------------|-------|------------------------|
-| 1.1 | START page | Full photographed book page (not a pre-cropped board) | Provided by case prep — not computed | case START pack | `START_page.jpg` · Fig. 1.1 |
-| 1.2 | Coarse schematic ROI | Rough rectangle on the **page** that still contains the whole schematic board (excludes cmap art / page chrome when present) | CV: `locate_schematic_crop` on 1.1. If the page has multiple panels or CV quality-gate fails, **agent locks** `schematic_xywh` on the page (recorded in handoff). | 1.1 | `s1_2_coarse_roi.jpg` (orange box on page) · Fig. 1.2 |
-| 1.3 | Outer border seeds | Locate the four **outer ink** borders (not crop-edge / drop-shadow) | Ruled-line score + snap on H/V morph inside the 1.2 ROI → seed positions `outer_hl`/`outer_vl` (page coords). Fig may show an axis-aligned seed box; the **curved** border used by the mesh is refined in 1.7. | 1.1 + 1.2 | `s1_3_ruled_outers.jpg` · Fig. 1.3 |
-| 1.4 | Schematic crop | Extract the board with fixed breathing pads from the locked outers | `_crop_xywh_from_outers` (+ optional top-only label trim) | 1.1 + 1.3 | `crop.jpg` / `s1_4_crop.jpg` · Fig. 1.4 |
-| 1.5 | Grid size | Decide `rows` × `cols` (cell counts) | CV: morph H/V projections between locked outers → interior peaks → median **period** → `cells ≈ round(span/period)`. Fig shows that evidence (peaks, period brackets, projection strips, formula) — not the even seed lattice. Case config is locate **hint** only. Agent confirms only if two sizes tie. | 1.4 + 1.3 | `s1_5_grid_size.jpg` + `rows`/`cols` in handoff · Fig. 1.5 |
-| 1.6 | Seed lattice | `(rows+1)` H and `(cols+1)` V seed lines between locked outers | In-crop peak redetect → force outers to 1.3 → if spacing CV&gt;0.12 rebuild **even ladder** between outers (H may soft-resnap interiors; V stays even) | 1.4 + 1.5 | `s1_6_seed_lattice.jpg` · Fig. 1.6 |
-| 1.7 | Source mesh | Intersection mesh that follows paper curl — **including the diagram border** | Trace thick outer border as single-quadratic bows; Coons/poly interiors; neighbor spacing regularize; **edge sandwich** (midpoint darker than both faces a few px aside); force every H/V curve to one quadratic. Vertices = H∩V. | 1.4 + 1.6 | `curved_lattice.jpg` / `s1_7_curved_mesh.jpg` + `curve_mesh.npy` · Fig. 1.7 |
-| 1.8 | Warp | Rectify board to a square pixel lattice | `remap_mesh_to_lattice` (bilinear) source mesh → even dest grid; optional Case-26-only second straighten (narrow resid gate — off by default for other cases) | 1.4 + 1.7 | `warp.jpg` / `s1_8_warp.jpg` · Fig. 1.8 |
-| 1.9 | Dest lattice | Even indexed H/V lines on the warp (handoff geometry) | `h_lines_warped` / `v_lines_warped` from remap (overlay only — no second remap) | 1.8 | `s1_9_warp_lattice.jpg` · Fig. 1.9 |
+| 1.1 | START page | Full photographed book page (not a pre-cropped board) | Provided by case prep — not computed | case START pack | `s1_1_start.jpg` / `START_page.jpg` · Fig. 1.1 |
+| 1.2 | Paper | Find the **book page** (sheet of paper) in the photo | Same as Step 3.2: GrabCut with photo-border = non-page, center = page. Background-agnostic. | 1.1 | `s1_2_paper.jpg` · Fig. 1.2 |
+| 1.2b | Shadow | If needed, soften a harsh left gutter shadow without replacing the rest of the page | Gate on left-vs-mid paper darkness. When a generated deshadow is available, register it onto 1.1 and stitch only the lighting-changed left band back into the original. Otherwise pass 1.1 through. | 1.1 + 1.2 | `s1_2b_shadow.jpg` · Fig. 1.2b |
+| 1.3 | Schematic parchment | Tight ROI around the schematic **ink board** inside 1.2 paper (excludes cmap / page chrome; parchment edge is only a ceiling) | CV: locate diagram dark-border core (bottom-left bands; optional agent `schematic_xywh` lock), ring-expand a parchment mask (1.2-style grow), then take **core + thin pad clamped to that mask** — stop at dark borders first, parchment edge at most. | 1.2b + 1.2 | `s1_3_coarse_roi.jpg` (orange box on page) · Fig. 1.3 |
+| 1.4 | Outer border seeds | Locate the four **outer ink** borders (not crop-edge / drop-shadow) | Ruled-line score + snap on H/V morph inside the 1.3 parchment → seed positions `outer_hl`/`outer_vl` (page coords). Fig may show an axis-aligned seed box; the **curved** border used by the mesh is refined in 1.8. | 1.2b + 1.3 | `s1_4_ruled_outers.jpg` · Fig. 1.4 |
+| 1.5 | Schematic crop | Extract the board with fixed breathing pads from the locked outers | `_crop_xywh_from_outers` (+ optional top-only label trim) | 1.1 + 1.4 | `crop.jpg` / `s1_5_crop.jpg` · Fig. 1.5 |
+| 1.6 | Grid size | Decide `rows` × `cols` (cell counts) | CV: morph H/V projections between locked outers → interior peaks → median **period** → `cells ≈ round(span/period)`. Fig shows that evidence (peaks, period brackets, projection strips, formula) — not the even seed lattice. Case config is locate **hint** only. Agent confirms only if two sizes tie. | 1.5 + 1.4 | `s1_6_grid_size.jpg` + `rows`/`cols` in handoff · Fig. 1.6 |
+| 1.7 | Seed lattice | `(rows+1)` H and `(cols+1)` V seed lines between locked outers | In-crop peak redetect → force outers to 1.4 → if spacing CV&gt;0.12 rebuild **even ladder** between outers (H may soft-resnap interiors; V stays even) | 1.5 + 1.6 | `s1_7_seed_lattice.jpg` · Fig. 1.7 |
+| 1.8 | Source mesh | Intersection mesh that follows paper curl — **including the diagram border** | Trace thick outer border as single-quadratic bows; Coons/poly interiors; neighbor spacing regularize; **edge sandwich** (midpoint darker than both faces a few px aside); force every H/V curve to one quadratic. Vertices = H∩V. | 1.5 + 1.7 | `curved_lattice.jpg` / `s1_8_curved_mesh.jpg` + `curve_mesh.npy` · Fig. 1.8 |
+| 1.9 | Warp | Rectify board to a square pixel lattice | `remap_mesh_to_lattice` (bilinear) source mesh → even dest grid; optional Case-26-only second straighten (narrow resid gate — off by default for other cases) | 1.5 + 1.8 | `warp.jpg` / `s1_9_warp.jpg` · Fig. 1.9 |
+| 1.10 | Dest lattice | Even indexed H/V lines on the warp (handoff geometry) | `h_lines_warped` / `v_lines_warped` from remap (overlay only — no second remap) | 1.9 | `s1_10_warp_lattice.jpg` · Fig. 1.10 |
 
-**Lock when:** `rows`, `cols` (from **1.5**), `crop_window_xywh`, `outer_hl`/`outer_vl`, `h_lines_warped`, `v_lines_warped`, `warp.jpg`, and `quality_ok` are stable in `grid_handoff_warp.json`.
+**Lock when:** `rows`, `cols` (from **1.6**), `crop_window_xywh`, `outer_hl`/`outer_vl`, `h_lines_warped`, `v_lines_warped`, `warp.jpg`, and `quality_ok` are stable in `grid_handoff_warp.json`.
 
 **Hard rules for Step 1**
-1. Same substeps and same *how* for every case. `rows`/`cols` are **measured in 1.5**, not assumed from case JSON. Tunables that may still vary: `warp_size`, wall thr (Step 2), optional size *hint* for locate.
-2. Outer **ink** is the border truth (1.3 seeds; 1.7 traces the curve). Later substeps may not replace it with crop-edge or shadow peaks. The happy-path mesh border is curved (single bow), not a flat rectangle.
+1. Same substeps and same *how* for every case. `rows`/`cols` are **measured in 1.6**, not assumed from case JSON. Tunables that may still vary: `warp_size`, wall thr (Step 2), optional size *hint* for locate.
+2. Outer **ink** is the border truth (1.4 seeds; 1.8 traces the curve). Later substeps may not replace it with crop-edge or shadow peaks. The happy-path mesh border is curved (single bow), not a flat rectangle.
 3. Fig order matches the table. Composite “debug all boxes” images belong under `/debug/`, not in the happy-path report.
+4. **Paper first:** coarse schematic locate (1.3) runs inside the 1.2 paper bbox — same discipline as Step 3.2→3.3.
 
 ## Step 2 — Borders, doors, rooms → `step2_border/handoff.json`
 
-Figures are **strictly chronological** (same discipline as Step 1). **LOCKED** (Case 29 path: 1.9 → ink-refine → widths → thr sweep → walls → doors → rooms).
+Figures are **strictly chronological** (same discipline as Step 1). **LOCKED** (Case 29 path: 1.10 → ink-refine → widths → thr sweep → walls → doors → rooms).
 
-**Default working base:** **shaded** Step-1 warp (Case 28: deshade hurt thick/thin separation). Only switch to deshade if shaded thick/thin is bimodal-broken *and* deshade is better on the width histogram.
+**Default working base:** **shaded** Step-1 warp (Case 28: deshade hurt thick/thin separation). Alternatives: **clamped deshade** (median floor) or **flat-all-shade** (every cell floor forced to the darker shade level). Authoring thr defaults to **allshade** + ~48px parchment **outside** the ruled grid (lattice stays unpadded). `step2_walls.py --working-base shaded|deshade|allshade|auto --outer-pad N`. After thr, authoring pauses for an **agent room-boundary lock** (`rooms_lock.json` polyominoes → Hb/Vb). Ground truth: **color map** (names + floor colors) + **labeled diagram** (thick ink). Thr tiles / CV flood are hints only — never preferred automatically; agent compares and decides. Thick masks get a **1-cell gap close** (extend already-thick runs across outer stubs / single holes) and thr overlays draw thick edges extra-fat so broken thick walls stay obvious.
 
 Scripts: `async-pipeline/cv/step2_walls.py` (2.1–2.5), Harbor/agent `step2-doors` (2.6), `async-pipeline/cv/step2_rooms.py` (2.7–2.8).
 
 | # | Substep | What | How (fixed) | Input | Output artifact / Fig |
 |---|---------|------|-------------|-------|------------------------|
-| 2.1 | Working base | Step-1 dest lattice on the shaded warp — Step 2 starts here | Pass through / copy Fig **1.9** (`s1_9_warp_lattice.jpg` = warp + `h_lines_warped`/`v_lines_warped`). No new lattice discovery. | Step 1.9 | `s2_1_base.jpg` · Fig. 2.1 |
+| 2.1 | Working base | Step-1 dest lattice on the shaded warp — Step 2 starts here | Pass through / copy Fig **1.10** (`s1_10_warp_lattice.jpg` = warp + `h_lines_warped`/`v_lines_warped`). No new lattice discovery. | Step 1.10 | `s2_1_base.jpg` · Fig. 2.1 |
 | 2.2 | Ink-refine lines | Same lattice, snapped to darkest ink for width sampling | Darkest-ink polyfit per H/V line (measurement refine only — not a second grid find) | 2.1 + Step 1 handoff | `s2_2_ink_refine.jpg` · Fig. 2.2 |
 | 2.3 | Stroke widths | Median dark-ink width on each unit edge | Sample along **refined** lines → `Hw` / `Vw` | 2.1 + 2.2 | `s2_3_widths.jpg` + `Hw.npy`/`Vw.npy` · Fig. 2.3 |
 | 2.5 | Thr confirm | Pick thr from a short sweep | Always emit sweep (e.g. 5.1/5.5/6.0/7.0). Clean band → CV can auto-pick; ambiguous → **agent** picks. Chosen thr feeds 2.4. | 2.3 | `s2_5_thr_sweep.jpg` · Fig. 2.5 |
@@ -142,6 +156,18 @@ Script: `async-pipeline/cv/detect_people_pois.py`.
 **Lock when:** N suspects with clues, victim flag, outlawCount, caseClues[], portraits listed; `portraitMethod` recorded.
 
 ## Step 5 — Unique solve
+
+### Authoring desk
+
+After identification or a correction, the desk passes the converted puzzle to `solve/companion.py`. To repeat a check without changing the run, use `python3 -B async-pipeline/solve/companion.py authoring/runs/<id>/puzzle.json`.
+
+The solver reads the board and every clue. It does not read player marks. It currently covers square boards with one person per row and column, room counts, directional offsets, same-room orthogonal adjacency, exclusive object clues, ordinal rows and columns, pirate areas and a subset of outlaw rules. On pirate boards, each deck counts as its own area for occupancy and adjacency. All open Water shares one area. The "at sea" filter includes both, and "on land" covers remaining areas. A clue about an outlaw in the speaker’s area requires a different person, as in the earlier Duel solver. Unknown clues, wall fixtures, directional beds, special markers and other unimplemented rules leave the puzzle playable without a key.
+
+The run's `step5_summary.json` records one of `unique`, `multiple`, `impossible`, `unsupported` or `timeout`. An answer digest requires a unique combination of placements, outlaw identities and the Ghost Frigate position when applicable. The library API supplies this digest for an unchanged puzzle. Play compares these choices locally. Existing title-based checks keep their original format.
+
+Run `python3 -B async-pipeline/tools/test_companion_solver.py` for solver and pipeline coverage.
+
+### Original case 28 fixture
 
 **Inputs:** locked step2 (rooms/doors) + step3 (objects/labels) + step4 (clues/victim/outlawCount).
 

@@ -24,12 +24,12 @@ import numpy as np
 
 
 METHOD = (
-    "1.2 coarse ROI → 1.3 ruled outers → 1.4 crop → 1.5 CV grid size → "
-    "1.6 seed lattice → 1.7 source mesh (Coons if faint) → 1.8 remap → 1.9 dest"
+    "1.2 paper → 1.3 coarse ROI → 1.4 ruled outers → 1.5 crop → 1.6 CV grid size → "
+    "1.7 seed lattice → 1.8 source mesh → 1.9 remap → 1.10 dest"
 )
 NOTE = (
-    "Canonical Step 1 contract in PIPELINE.md. rows/cols from 1.5 CV, not case "
-    "JSON. Green ruled outers are border truth; figures chronological 1.1–1.9."
+    "Canonical Step 1 contract in PIPELINE.md. rows/cols from 1.6 CV, not case "
+    "JSON. Green ruled outers are border truth; figures chronological 1.1–1.10."
 )
 
 
@@ -979,24 +979,172 @@ def _snap_outers_to_ruled(
     hl: np.ndarray,
     vl: np.ndarray,
 ) -> tuple[np.ndarray, np.ndarray]:
-    """Nudge outer peaks onto morph-backed ruled-line centers."""
+    """Nudge outer peaks onto local morph-backed ruled-line centers."""
     hl = np.asarray(hl, float).copy()
     vl = np.asarray(vl, float).copy()
-    for idx, axis, morph in (
-        (0, "h", hm),
-        (-1, "h", hm),
-        (0, "v", vm),
-        (-1, "v", vm),
+    for idx, axis, morph, arr in (
+        (0, "h", hm, hl),
+        (-1, "h", hm, hl),
+        (0, "v", vm, vl),
+        (-1, "v", vm, vl),
     ):
-        if axis == "h":
-            score, center, _ = _fit_ruled_line(g, morph, int(round(hl[idx])), "h")
-            if score >= 0.30:
-                hl[idx] = center
-        else:
-            score, center, _ = _fit_ruled_line(g, morph, int(round(vl[idx])), "v")
-            if score >= 0.30:
-                vl[idx] = center
+        sc, cen, _ = _fit_ruled_line(g, morph, int(round(arr[idx])), axis)
+        if sc >= 0.28:
+            arr[idx] = float(cen)
     return hl, vl
+
+
+def _prefer_ink_outer(
+    pos: float,
+    morph: np.ndarray,
+    *,
+    axis: str,
+    toward: int,
+    period: float,
+    gray: np.ndarray | None = None,
+) -> float:
+    """If `pos` sits on drop-shadow, pull to a stronger morph ridge toward ink.
+
+    `toward` < 0 searches smaller coords (up / left); > 0 searches larger.
+    Only moves when the seed morph is weak relative to an inward candidate
+    (Case 26/27 bottom shadow; does not eat interior walls when seed is strong).
+
+    When `gray` is given, a *dark* seed with strong morph (printed parchment
+    drop-shadow — Case 26 right) can still yield to a lighter inward ink peak.
+    """
+    n = morph.shape[0] if axis == "h" else morph.shape[1]
+    if axis == "h":
+        prof = _smooth((morph > 0).mean(axis=1))
+        dark = (
+            _smooth((255.0 - gray.astype(np.float32)).mean(axis=1))
+            if gray is not None
+            else None
+        )
+    else:
+        prof = _smooth((morph > 0).mean(axis=0))
+        dark = (
+            _smooth((255.0 - gray.astype(np.float32)).mean(axis=0))
+            if gray is not None
+            else None
+        )
+    seed_i = int(np.clip(round(pos), 0, n - 1))
+    seed_m = float(prof[seed_i])
+    seed_dark = float(dark[seed_i]) if dark is not None else 0.0
+    shadowish = False
+    if dark is not None:
+        med_dark = float(np.median(dark))
+        shadowish = seed_dark > med_dark + 22.0
+    # Strong seed on real ink stays; strong seed on dark drop-shadow may move.
+    if seed_m >= 0.32 and not shadowish:
+        return float(pos)
+    best_i, best_m = seed_i, seed_m
+    # Top often needs ~1 cell to drop from legend/cmap chrome onto the
+    # board border (Case 26/27); bottom shadow is similar.
+    span = max(8, int(1.15 * period))
+    step = -1 if toward < 0 else 1
+    for d in range(step, step * (span + 1), step):
+        i = seed_i + d
+        if i < 0 or i >= n:
+            break
+        m = float(prof[i])
+        left = prof[i - 1] if i > 0 else m
+        right = prof[i + 1] if i + 1 < n else m
+        if m + 1e-6 < left or m + 1e-6 < right:
+            continue
+        if shadowish and dark is not None:
+            # Drop-shadow seed: take the *nearest* lighter inward ink ridge
+            # (Case 26 right). Do not keep walking into interior walls.
+            if m >= 0.18 and float(dark[i]) < seed_dark - 18.0:
+                return float(i)
+            # else fall through — dark chrome above the board (Case 26 top)
+            # still needs the normal stronger-morph step-down.
+        # Local morph peak, clearly stronger than chrome/shadow seed.
+        if m < 0.20:
+            continue
+        if m > best_m + 0.04:
+            best_i, best_m = i, m
+    return float(best_i)
+
+
+def refine_diagram_outers(
+    page: np.ndarray,
+    rough_xywh: list[int],
+    *,
+    rows: int,
+    cols: int,
+    pad_l: float = 0.18,
+    pad_r: float = 0.08,
+    pad_t: float = 0.02,
+    pad_b: float = 0.10,
+) -> dict:
+    """Redetect H/V peak-chain outers in an expanded rough box.
+
+    Locate seeds are often inset one cell on the left (Case 28) or high into
+    cmap chrome (Case 26), and right can sit in blank parchment. Expand mostly
+    L/R/B — keep top pad tiny so legend/cmap above the scrap cannot steal the
+    top outer (Case 27).
+    """
+    H, W = page.shape[:2]
+    x, y, w, h = [int(v) for v in rough_xywh]
+    x0 = max(0, x - int(pad_l * w))
+    y0 = max(0, y - int(pad_t * h))
+    x1 = min(W, x + w + int(pad_r * w))
+    y1 = min(H, y + h + int(pad_b * h))
+    crop = page[y0:y1, x0:x1]
+    hl, vl, g, hm, vm = detect_peaks_in_image(crop, rows + 1, cols + 1)
+    hl, vl = _snap_outers_to_ruled(g, hm, vm, hl, vl)
+    ph = float(np.median(np.diff(hl))) if len(hl) > 1 else 40.0
+    pv = float(np.median(np.diff(vl))) if len(vl) > 1 else 40.0
+    gray = cv2.cvtColor(crop, cv2.COLOR_BGR2GRAY)
+    # Crop-edge false outers: if top/left latched to the refine-box rim,
+    # step to the next interior peak (Case 27 top into legend).
+    ch_c, cw_c = crop.shape[:2]
+    if float(hl[0]) <= 6.0 and len(hl) > 2:
+        hl = hl.copy()
+        hl[0] = float(hl[1])
+        # rebuild even-ish top by keeping spacing from the second peak
+        if len(hl) >= 3:
+            hl[0] = float(hl[1] - (hl[2] - hl[1]))
+    if float(vl[0]) <= 6.0 and len(vl) > 2:
+        vl = vl.copy()
+        step = float(vl[2] - vl[1]) if len(vl) >= 3 else float(vl[1] - vl[0])
+        vl[0] = float(vl[1] - step)
+    # Bottom/right: pull off parchment drop-shadow onto ink when needed.
+    hl[-1] = _prefer_ink_outer(
+        hl[-1], hm, axis="h", toward=-1, period=ph, gray=gray
+    )
+    vl[-1] = _prefer_ink_outer(
+        vl[-1], vm, axis="v", toward=-1, period=pv, gray=gray
+    )
+    # Top: if chain latched onto label chrome above the board, step down.
+    hl[0] = _prefer_ink_outer(
+        hl[0], hm, axis="h", toward=+1, period=ph, gray=gray
+    )
+    # Prefer the rough seed top when refine climbed into chrome above it
+    # (legend/cmap). Allow a small upward move only.
+    rough_top = float(y)
+    if float(hl[0] + y0) < rough_top - 0.15 * ph:
+        hl = hl.copy()
+        hl[0] = float(rough_top - y0)
+        hl[0] = _prefer_ink_outer(
+            hl[0], hm, axis="h", toward=+1, period=ph, gray=gray
+        )
+    outer_hl = [float(hl[0] + y0), float(hl[-1] + y0)]
+    outer_vl = [float(vl[0] + x0), float(vl[-1] + x0)]
+    core = [
+        int(round(outer_vl[0])),
+        int(round(outer_hl[0])),
+        int(round(outer_vl[1] - outer_vl[0])),
+        int(round(outer_hl[1] - outer_hl[0])),
+    ]
+    return {
+        "outer_hl": outer_hl,
+        "outer_vl": outer_vl,
+        "core_xywh": core,
+        "refine_box": [x0, y0, x1 - x0, y1 - y0],
+        "period_h": ph,
+        "period_v": pv,
+    }
 
 
 def _crop_xywh_from_outers(
@@ -1154,7 +1302,14 @@ def locate_schematic_crop(
         if void_l > 0.55:
             continue
         # Top outer on page chrome (near ROI top) — not the diagram border.
-        if float(hl[0]) < max(8.0, 0.03 * rh):
+        # Strict chrome gate for ROIs that still include the page top. Explicit
+        # no_top crops often place the real board border near y≈0 (Case 26).
+        # Do not loosen for "mid" — that ROI only peels a thin top strip and a
+        # low hl[0] there still tends to be chrome (Case 28 regression).
+        # Only the full-width no_top ROI (Case 26). left_notop/right_notop keep
+        # the strict gate so partial side crops don't beat the full board.
+        top_thr = 2.0 if name == "no_top" else max(8.0, 0.03 * rh)
+        if float(hl[0]) < top_thr:
             continue
 
         # Prefer larger board span first so a partial ROI with slightly higher
@@ -1274,6 +1429,344 @@ def locate_schematic_crop(
         )
 
     return x0, y0, cw, ch, meta
+
+
+def locate_diagram_core_in_paper(
+    page: np.ndarray,
+    paper_xywh: list[int],
+    *,
+    rows: int,
+    cols: int,
+    schematic_xywh: list[int] | None = None,
+) -> dict:
+    """Find diagram dark-border core inside the 1.2 paper bbox.
+
+    Prefers bottom-left search bands (schematic below cmap). Agent lock
+    `schematic_xywh` seeds the crop; outers are always redetected/snapped.
+    """
+    px, py, pw, ph = [int(v) for v in paper_xywh]
+    if schematic_xywh is not None and len(schematic_xywh) == 4:
+        sx, sy, sw, sh = [int(v) for v in schematic_xywh]
+        crop = page[sy : sy + sh, sx : sx + sw]
+        hl, vl, g, hm, vm = detect_peaks_in_image(crop, rows + 1, cols + 1)
+        hl, vl = _snap_outers_to_ruled(g, hm, vm, hl, vl)
+        return {
+            "seed_xywh": [sx, sy, sw, sh],
+            "outer_hl": [float(hl[0] + sy), float(hl[-1] + sy)],
+            "outer_vl": [float(vl[0] + sx), float(vl[-1] + sx)],
+            "locate_band": "locked",
+            "crop_meta": {
+                "roi": "schematic_xywh_locked",
+                "locked_by": "agent",
+                "aspect_err": 0.0,
+                "locate_band": "locked",
+                "paper_xywh": paper_xywh,
+            },
+        }
+
+    paper_roi = page[py : py + ph, px : px + pw]
+    y_cut = int(0.42 * ph)
+    bot = paper_roi[y_cut:, :]
+    best: tuple | None = None
+    last_err: Exception | None = None
+    for frac, tag in ((0.70, "paper_bottom_L70"), (0.78, "paper_bottom_L78"), (1.0, "paper_bottom")):
+        x_cut = int(frac * pw)
+        if x_cut < 160:
+            continue
+        roi = bot[:, :x_cut]
+        ox, oy = px, py + y_cut
+        try:
+            _x0, _y0, _bw, _bh, meta = locate_schematic_crop(
+                roi, rows=rows, cols=cols
+            )
+            oh = meta.get("outer_hl")
+            ov = meta.get("outer_vl")
+            if oh is None or ov is None:
+                continue
+            oh = [float(oh[0]) + oy, float(oh[1]) + oy]
+            ov = [float(ov[0]) + ox, float(ov[1]) + ox]
+            err = float(meta.get("aspect_err", meta.get("cell_err", 1.0)))
+            seed = [
+                int(round(ov[0])),
+                int(round(oh[0])),
+                int(round(ov[1] - ov[0])),
+                int(round(oh[1] - oh[0])),
+            ]
+            cand = (err, tag, seed, oh, ov, meta)
+            if best is None or cand[0] < best[0]:
+                best = cand
+            last_err = None
+        except Exception as e:
+            last_err = e
+            continue
+    if best is None:
+        raise RuntimeError(
+            f"diagram core locate failed inside paper: {last_err}"
+        )
+    err, tag, seed, oh, ov, meta = best
+    meta = {
+        **meta,
+        "locate_aspect_err": float(err),
+        "locate_band": tag,
+        "paper_xywh": paper_xywh,
+        "outer_hl": oh,
+        "outer_vl": ov,
+    }
+    return {
+        "seed_xywh": seed,
+        "outer_hl": oh,
+        "outer_vl": ov,
+        "locate_band": tag,
+        "crop_meta": meta,
+    }
+
+
+def grow_parchment_from_outers(
+    page: np.ndarray,
+    paper_mask: np.ndarray,
+    paper_xywh: list[int],
+    outer_hl: list[float],
+    outer_vl: list[float],
+    *,
+    rows: int,
+    cols: int,
+) -> dict:
+    """Ring-expand from dark-border core while pixels look like parchment.
+
+    Analogous to 1.2 paper grow: seed = diagram interior (outers), stop at
+    page stock / drop-shadow — at most the torn edge of the floating scrap.
+    """
+    H, W = page.shape[:2]
+    px, py, pw, ph = [int(v) for v in paper_xywh]
+    lab = cv2.cvtColor(page, cv2.COLOR_BGR2LAB).astype(np.float32)
+    gray = cv2.cvtColor(page, cv2.COLOR_BGR2GRAY).astype(np.float32)
+
+    x0 = int(round(outer_vl[0]))
+    x1 = int(round(outer_vl[1]))
+    y0 = int(round(outer_hl[0]))
+    y1 = int(round(outer_hl[1]))
+    bw, bh = max(1, x1 - x0), max(1, y1 - y0)
+    period = 0.5 * ((bw / max(1, cols)) + (bh / max(1, rows)))
+
+    # Parchment color: bright ring just outside the ruled outers.
+    ring = np.zeros((H, W), np.uint8)
+    pad_in = max(2, int(0.06 * period))
+    pad_out = max(6, int(0.40 * period))
+    cv2.rectangle(
+        ring,
+        (x0 - pad_out, y0 - pad_out),
+        (x1 + pad_out, y1 + pad_out),
+        255,
+        -1,
+    )
+    cv2.rectangle(
+        ring,
+        (x0 + pad_in, y0 + pad_in),
+        (x1 - pad_in, y1 - pad_in),
+        0,
+        -1,
+    )
+    ring = cv2.bitwise_and(ring, paper_mask)
+    ring[gray < 145] = 0
+    ys, xs = np.where(ring > 0)
+    if len(xs) < 30:
+        inn = np.zeros((H, W), np.uint8)
+        inn[y0:y1, x0:x1] = 255
+        inn = cv2.bitwise_and(inn, paper_mask)
+        inn[gray < 155] = 0
+        ys, xs = np.where(inn > 0)
+    if len(xs) < 10:
+        # Last resort: bright pixels inside the core.
+        inn = np.zeros((H, W), np.uint8)
+        inn[y0:y1, x0:x1] = 255
+        inn = cv2.bitwise_and(inn, paper_mask)
+        inn[gray < 140] = 0
+        ys, xs = np.where(inn > 0)
+    if len(xs) < 10:
+        ys, xs = np.array([ (y0 + y1) // 2 ], np.int32), np.array([ (x0 + x1) // 2 ], np.int32)
+    mu = np.median(lab[ys, xs], axis=0)
+    sig = np.maximum(lab[ys, xs].std(axis=0), np.array([10.0, 4.0, 4.0]))
+
+    # Page stock further out on the paper (not parchment).
+    far = np.zeros((H, W), np.uint8)
+    far_pad = max(24, int(1.4 * period))
+    cv2.rectangle(
+        far,
+        (max(px, x0 - far_pad), max(py, y0 - far_pad)),
+        (min(px + pw, x1 + far_pad), min(py + ph, y1 + far_pad)),
+        255,
+        -1,
+    )
+    cv2.rectangle(
+        far,
+        (x0 - pad_out - 3, y0 - pad_out - 3),
+        (x1 + pad_out + 3, y1 + pad_out + 3),
+        0,
+        -1,
+    )
+    far = cv2.bitwise_and(far, paper_mask)
+    far[gray < 170] = 0
+    fys, fxs = np.where(far > 0)
+    if len(fxs) > 80:
+        pmu = np.median(lab[fys, fxs], axis=0)
+        psig = np.maximum(lab[fys, fxs].std(axis=0), np.array([8.0, 3.0, 3.0]))
+    else:
+        pmu = mu + np.array([18.0, -12.0, 14.0])
+        psig = sig * 1.2
+
+    dist_p = np.sqrt((((lab - mu) / sig) ** 2).sum(axis=2))
+    dist_page = np.sqrt((((lab - pmu) / psig) ** 2).sum(axis=2))
+    # Base parchment likeness. Left gutter often shades the scrap darker —
+    # allow a looser gray floor there so we don't miss the torn left edge.
+    can_grow = (
+        (dist_p < 2.5)
+        & (dist_p + 0.35 < dist_page)
+        & (paper_mask > 0)
+        & (gray > 80)
+    ).astype(np.uint8)
+    left_band = max(px, x0 - int(0.55 * period))
+    left_loose = (
+        (dist_p < 3.0)
+        & (paper_mask > 0)
+        & (gray > 45)
+        & (np.arange(W)[None, :] < x0)
+        & (np.arange(W)[None, :] >= left_band)
+    )
+    can_grow[left_loose] = 1
+    can_grow[y0:y1, x0:x1] = 1
+    # Drop-shadow / cmap art: reject dark non-parchment above and below core.
+    shadowish = (gray < float(mu[0]) - 25.0) & (dist_p > 1.6)
+    can_grow[shadowish] = 0
+    can_grow[y0:y1, x0:x1] = 1
+
+    mask = np.zeros((H, W), np.uint8)
+    mask[y0:y1, x0:x1] = 255
+    # Directional caps (notes: 26 too high, 28 too far right / short left,
+    # 27/28 bottom into drop-shadow).
+    max_up = max(3, int(0.14 * period))
+    max_down = max(4, int(0.22 * period))
+    max_right = max(4, int(0.22 * period))
+    max_left = max(6, int(0.45 * period))
+    max_steps = max(max_up, max_down, max_right, max_left) + 2
+    kernel = np.ones((3, 3), np.uint8)
+    steps = 0
+    for steps in range(max_steps):
+        dil = cv2.dilate(mask, kernel)
+        frontier = (dil > 0) & (mask == 0) & (can_grow > 0)
+        # Freeze axes that already hit their cap.
+        if steps >= max_up:
+            frontier[:y0, :] = False
+        if steps >= max_down:
+            frontier[y1:, :] = False
+        if steps >= max_right:
+            frontier[:, x1:] = False
+        if steps >= max_left:
+            frontier[:, :x0] = False
+        if not np.any(frontier):
+            break
+        mask[frontier] = 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))
+    mask = cv2.bitwise_and(mask, paper_mask)
+
+    ys, xs = np.where(mask > 0)
+    if len(xs) == 0:
+        parch = [x0, y0, bw, bh]
+    else:
+        # Hard clamp bbox to directional caps (mask close can re-bleed).
+        x_min = max(int(xs.min()), x0 - max_left)
+        x_max = min(int(xs.max()) + 1, x1 + max_right)
+        y_min = max(int(ys.min()), y0 - max_up)
+        y_max = min(int(ys.max()) + 1, y1 + max_down)
+        parch = [x_min, y_min, x_max - x_min, y_max - y_min]
+    return {
+        "parchment_xywh": parch,
+        "core_xywh": [x0, y0, bw, bh],
+        "parchment_mask": mask,
+        "grow_steps": int(steps + 1),
+        "period": float(period),
+        "mu_lab": [float(v) for v in mu],
+        "page_mu_lab": [float(v) for v in pmu],
+        "caps": {
+            "up": max_up,
+            "down": max_down,
+            "left": max_left,
+            "right": max_right,
+        },
+    }
+
+
+def detect_schematic_parchment(
+    page: np.ndarray,
+    paper_mask: np.ndarray,
+    paper_xywh: list[int],
+    *,
+    rows: int,
+    cols: int,
+    schematic_xywh: list[int] | None = None,
+) -> dict:
+    """Fig 1.3/1.4 seeds: ink outers inside 1.2 paper.
+
+    1) Rough locate (or agent lock) for a seed box.
+    2) Redetect peak-chain outers in an expanded seed (fixes inset-left /
+       blank-right / cmap-high failures — Cases 26/28).
+    3) Ring-expand a parchment mask from those outers (ceiling only).
+    4) Fig 1.3 box = refined core + thin pad, clamped to parchment.
+    """
+    rough = locate_diagram_core_in_paper(
+        page,
+        paper_xywh,
+        rows=rows,
+        cols=cols,
+        schematic_xywh=schematic_xywh,
+    )
+    # Prefer the locate seed box (has breathing room) over the raw outer
+    # span when expanding for redetect.
+    seed_box = rough.get("seed_xywh") or [
+        int(round(rough["outer_vl"][0])),
+        int(round(rough["outer_hl"][0])),
+        int(round(rough["outer_vl"][1] - rough["outer_vl"][0])),
+        int(round(rough["outer_hl"][1] - rough["outer_hl"][0])),
+    ]
+    refined = refine_diagram_outers(
+        page, seed_box, rows=rows, cols=cols
+    )
+    grown = grow_parchment_from_outers(
+        page,
+        paper_mask,
+        paper_xywh,
+        refined["outer_hl"],
+        refined["outer_vl"],
+        rows=rows,
+        cols=cols,
+    )
+    period = float(
+        0.5 * (refined["period_h"] + refined["period_v"])
+        if refined.get("period_h")
+        else grown.get("period") or 40.0
+    )
+    pad = max(3, int(0.08 * period))
+    cx, cy, cw, ch = [int(v) for v in refined["core_xywh"]]
+    px0, py0, pw0, ph0 = [int(v) for v in grown["parchment_xywh"]]
+    # Clamp pad box to parchment; if parchment grow failed tight, still
+    # keep the refined ink core.
+    tight = [
+        max(px0, cx - pad),
+        max(py0, cy - pad),
+        max(8, min(px0 + pw0, cx + cw + pad) - max(px0, cx - pad)),
+        max(8, min(py0 + ph0, cy + ch + pad) - max(py0, cy - pad)),
+    ]
+    return {
+        **rough,
+        "outer_hl": refined["outer_hl"],
+        "outer_vl": refined["outer_vl"],
+        "core_xywh": refined["core_xywh"],
+        "refine_box": refined["refine_box"],
+        **{k: v for k, v in grown.items() if k not in ("parchment_mask", "core_xywh")},
+        "parchment_mask": grown["parchment_mask"],
+        "parchment_xywh": grown["parchment_xywh"],
+        "tight_xywh": tight,
+        "method": "refine_peak_outers_pad_clamped_to_parchment",
+    }
 
 
 def _regularize_neighbor_spacings(
@@ -2691,13 +3184,41 @@ def draw_dest_lattice(
     return viz
 
 
+def _draw_paper_overlay(
+    page: np.ndarray, paper: np.ndarray, paper_xywh: list[int]
+) -> np.ndarray:
+    """Fig 1.2 — paper mask overlay (same visual language as Step 3.2)."""
+    viz = page.copy()
+    cnts, _ = cv2.findContours(paper, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    overlay = viz.copy()
+    cv2.drawContours(overlay, cnts, -1, (40, 200, 80), -1)
+    viz = cv2.addWeighted(overlay, 0.18, viz, 0.82, 0)
+    cv2.drawContours(viz, cnts, -1, (0, 200, 0), 2)
+    px, py, pw, ph = paper_xywh
+    cv2.putText(
+        viz,
+        f"paper_xywh={paper_xywh}",
+        (px, max(24, py - 8)),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.55,
+        (0, 140, 0),
+        2,
+        cv2.LINE_AA,
+    )
+    return viz
+
+
 def run(
     diag_path: Path,
     out_dir: Path,
     rows: int = 12,
     cols: int = 12,
     warp_size: int = 840,
+    schematic_xywh: list[int] | None = None,
 ) -> dict:
+    # Import here to avoid a hard cycle at module load (step3 also stands alone).
+    from step3_page import detect_paper_mask
+
     diag = cv2.imread(str(diag_path))
     if diag is None:
         raise FileNotFoundError(f"cannot read diag: {diag_path}")
@@ -2706,9 +3227,96 @@ def run(
     n_h, n_v = hint_rows + 1, hint_cols + 1
     Hpage, Wpage = diag.shape[:2]
 
-    x0_c, y0_c, cw_c, ch_c, crop_meta = locate_schematic_crop(
-        diag, rows=hint_rows, cols=hint_cols
-    )
+    # --- 1.2 Paper (GrabCut) — constrain later locate to the sheet ---
+    paper, paper_xywh, paper_meta = detect_paper_mask(diag)
+    px, py, pw, ph = paper_xywh
+    if pw < 80 or ph < 80:
+        raise RuntimeError(f"paper bbox too small: {paper_xywh}")
+    paper_roi = diag[py : py + ph, px : px + pw].copy()
+    paper_viz = _draw_paper_overlay(diag, paper, paper_xywh)
+
+    # --- 1.3 Coarse schematic ROI inside paper ---
+    # Prefer an agent/prep lock when provided (multi-panel pages).
+    # Otherwise CV-locate on the full paper; if that fails (cmap above
+    # schematic), retry on the lower ~58% of the paper.
+    locate_band = "paper"
+    band_x0, band_y0 = px, py
+    if schematic_xywh is not None and len(schematic_xywh) == 4:
+        x0_c, y0_c, cw_c, ch_c = [int(v) for v in schematic_xywh]
+        crop_meta = {
+            "roi": "schematic_xywh_locked",
+            "locked_by": "agent",
+            "aspect_err": 0.0,
+            "cell_err": 0.0,
+            "frac": 0.0,
+        }
+        locate_band = "locked"
+    else:
+        search_rois: list[tuple[str, np.ndarray, int, int]] = [
+            ("paper", paper_roi, px, py),
+        ]
+        # Multi-panel: schematic often sits below the color map / legend.
+        # Also try left-truncated bottom bands so a right-side "murderer is…"
+        # box cannot steal the lattice ROI (Case 27 Oregon Trail).
+        y_cut = int(0.42 * ph)
+        if ph - y_cut >= 120:
+            bot = paper_roi[y_cut:, :].copy()
+            search_rois.append(("paper_bottom", bot, px, py + y_cut))
+            for frac, tag in ((0.78, "paper_bottom_L78"), (0.70, "paper_bottom_L70")):
+                x_cut = int(frac * pw)
+                if x_cut >= 160:
+                    search_rois.append(
+                        (tag, bot[:, :x_cut].copy(), px, py + y_cut)
+                    )
+
+        last_err: Exception | None = None
+        crop_meta = {}
+        x0_c = y0_c = cw_c = ch_c = 0
+        # Score every band by aspect_err. Prefer a successful bottom* band
+        # over full-paper: cmap+schematic can look more "square" than the
+        # schematic alone (Case 28 full START page). Bottom-first also keeps
+        # the murderer chrome from stealing on Case 27-style layouts.
+        best_bottom: tuple[float, str, int, int, int, int, dict] | None = None
+        best_any: tuple[float, str, int, int, int, int, dict] | None = None
+        for band_name, roi_img, ox, oy in search_rois:
+            try:
+                x0_l, y0_l, bw, bh, meta = locate_schematic_crop(
+                    roi_img, rows=hint_rows, cols=hint_cols
+                )
+                ax = int(x0_l + ox)
+                ay = int(y0_l + oy)
+                if meta.get("outer_hl") is not None:
+                    meta["outer_hl"] = [
+                        float(meta["outer_hl"][0]) + oy,
+                        float(meta["outer_hl"][1]) + oy,
+                    ]
+                if meta.get("outer_vl") is not None:
+                    meta["outer_vl"] = [
+                        float(meta["outer_vl"][0]) + ox,
+                        float(meta["outer_vl"][1]) + ox,
+                    ]
+                err = float(meta.get("aspect_err", meta.get("cell_err", 1.0)))
+                cand = (err, band_name, ax, ay, int(bw), int(bh), meta)
+                if best_any is None or cand[0] < best_any[0]:
+                    best_any = cand
+                if band_name.startswith("paper_bottom"):
+                    if best_bottom is None or cand[0] < best_bottom[0]:
+                        best_bottom = cand
+                last_err = None
+            except Exception as e:
+                last_err = e
+                continue
+        best = best_bottom if best_bottom is not None else best_any
+        if best is None:
+            raise RuntimeError(
+                f"schematic locate failed inside paper (tried {[n for n, *_ in search_rois]}): {last_err}"
+            )
+        _err, locate_band, x0_c, y0_c, cw_c, ch_c, crop_meta = best
+        crop_meta["locate_aspect_err"] = float(_err)
+
+    crop_meta["paper"] = paper_meta
+    crop_meta["paper_xywh"] = [int(v) for v in paper_xywh]
+    crop_meta["locate_band"] = locate_band
     coarse = diag[y0_c : y0_c + ch_c, x0_c : x0_c + cw_c].copy()
 
     # Locate already framed ruled outers with breathing-room pads. Redetect may
@@ -2761,7 +3369,7 @@ def run(
         outer_h = (float(hl[0]), float(hl[-1]))
         outer_v = (float(vl[0]), float(vl[-1]))
 
-    # --- 1.5 Grid size (CV) — rows/cols measured, hint is not the lock ---
+    # --- 1.6 Grid size (CV) — rows/cols measured, hint is not the lock ---
     size_info = estimate_grid_size(
         g,
         outer_h,
@@ -2787,7 +3395,7 @@ def run(
     }
     size_viz = draw_grid_size(crop, size_info, outer_h, outer_v)
 
-    # --- 1.6 Seed lattice from measured size between locked outers ---
+    # --- 1.7 Seed lattice from measured size between locked outers ---
     hl = np.linspace(float(outer_h[0]), float(outer_h[1]), n_h)
     vl = np.linspace(float(outer_v[0]), float(outer_v[1]), n_v)
     hl = _resnap_interiors_keep_outers(g, hm, hl, "h")
@@ -2868,16 +3476,19 @@ def run(
         cv2.rectangle(page_viz, (gx0, gy0), (gx1, gy1), (0, 220, 0), 2)
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    # Happy-path chronological artifacts (Fig 1.2–1.9). 1.1 is START_page.
-    cv2.imwrite(str(out_dir / "s1_2_coarse_roi.jpg"), coarse_viz)
-    cv2.imwrite(str(out_dir / "s1_3_ruled_outers.jpg"), outers_viz)
-    cv2.imwrite(str(out_dir / "s1_4_crop.jpg"), crop)
-    cv2.imwrite(str(out_dir / "s1_5_grid_size.jpg"), size_viz)
-    cv2.imwrite(str(out_dir / "s1_6_seed_lattice.jpg"), seed_viz)
-    cv2.imwrite(str(out_dir / "s1_7_curved_mesh.jpg"), lattice_viz)
-    cv2.imwrite(str(out_dir / "s1_8_warp.jpg"), warped)
-    cv2.imwrite(str(out_dir / "s1_9_warp_lattice.jpg"), dest_viz)
-    # Legacy aliases (older report / harbor consumers).
+    # Happy-path chronological artifacts (Fig 1.2–1.10). 1.1 is START page.
+    cv2.imwrite(str(out_dir / "s1_2_paper.jpg"), paper_viz)
+    cv2.imwrite(str(out_dir / "s1_3_coarse_roi.jpg"), coarse_viz)
+    cv2.imwrite(str(out_dir / "s1_4_ruled_outers.jpg"), outers_viz)
+    cv2.imwrite(str(out_dir / "s1_5_crop.jpg"), crop)
+    cv2.imwrite(str(out_dir / "s1_6_grid_size.jpg"), size_viz)
+    cv2.imwrite(str(out_dir / "s1_7_seed_lattice.jpg"), seed_viz)
+    cv2.imwrite(str(out_dir / "s1_8_curved_mesh.jpg"), lattice_viz)
+    cv2.imwrite(str(out_dir / "s1_9_warp.jpg"), warped)
+    cv2.imwrite(str(out_dir / "s1_10_warp_lattice.jpg"), dest_viz)
+    # Legacy aliases (older report / harbor / Step 2 consumers).
+    cv2.imwrite(str(out_dir / "s1_2_coarse_roi.jpg"), coarse_viz)  # pre-paper numbering
+    cv2.imwrite(str(out_dir / "s1_9_warp_lattice.jpg"), dest_viz)  # old 1.9 = new 1.10
     cv2.imwrite(str(out_dir / "crop.jpg"), crop)
     cv2.imwrite(str(out_dir / "curved_lattice.jpg"), lattice_viz)
     cv2.imwrite(str(out_dir / "warp.jpg"), warped)
@@ -2893,6 +3504,8 @@ def run(
         "warp_h": int(warp_h),
         "warp_w": int(warp_w),
         "method": METHOD,
+        "paper_xywh": [int(v) for v in paper_xywh],
+        "paper": paper_meta,
         "crop_window_xywh": [int(x0), int(y0), int(cw), int(ch)],
         "crop_meta": crop_meta,
         "h_peaks_in_crop": [float(x) for x in hl],
@@ -2903,15 +3516,16 @@ def run(
         "note": NOTE,
         "quality_ok": True,
         "artifacts": {
-            "1.1": "START_page.jpg",
-            "1.2": "s1_2_coarse_roi.jpg",
-            "1.3": "s1_3_ruled_outers.jpg",
-            "1.4": "s1_4_crop.jpg",
-            "1.5": "s1_5_grid_size.jpg",
-            "1.6": "s1_6_seed_lattice.jpg",
-            "1.7": "s1_7_curved_mesh.jpg",
-            "1.8": "s1_8_warp.jpg",
-            "1.9": "s1_9_warp_lattice.jpg",
+            "1.1": "s1_1_start.jpg",
+            "1.2": "s1_2_paper.jpg",
+            "1.3": "s1_3_coarse_roi.jpg",
+            "1.4": "s1_4_ruled_outers.jpg",
+            "1.5": "s1_5_crop.jpg",
+            "1.6": "s1_6_grid_size.jpg",
+            "1.7": "s1_7_seed_lattice.jpg",
+            "1.8": "s1_8_curved_mesh.jpg",
+            "1.9": "s1_9_warp.jpg",
+            "1.10": "s1_10_warp_lattice.jpg",
         },
         "curve_stats": {
             "top_dy_R_minus_L_src": float(mesh[0, -1, 1] - mesh[0, 0, 1]),
@@ -2940,6 +3554,14 @@ def main(argv: list[str] | None = None) -> int:
         help="size hint for locate only; Fig 1.5 CV measures the lock",
     )
     ap.add_argument("--warp-size", type=int, default=840)
+    ap.add_argument(
+        "--schematic-xywh",
+        type=int,
+        nargs=4,
+        default=None,
+        metavar=("X", "Y", "W", "H"),
+        help="optional agent lock for coarse schematic ROI on the page (skips CV locate)",
+    )
     args = ap.parse_args(argv)
 
     hand = run(
@@ -2948,6 +3570,7 @@ def main(argv: list[str] | None = None) -> int:
         rows=args.rows,
         cols=args.cols,
         warp_size=args.warp_size,
+        schematic_xywh=list(args.schematic_xywh) if args.schematic_xywh else None,
     )
     cs = hand["curve_stats"]
     print(
