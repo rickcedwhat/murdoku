@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Alchemy table">
+  <ellipse cx="50" cy="88" rx="38" ry="6" fill="#2a2523" opacity=".25"/>
+  <!-- table -->
+  <path d="M14 52h72v10H14z" fill="#8d6848" stroke="#40372e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M20 62v22M80 62v22" stroke="#40372e" stroke-width="6" stroke-linecap="round"/>
+  <path d="M20 62v22M80 62v22" stroke="#7a5a3a" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M20 74h60" stroke="#40372e" stroke-width="4"/>
+  <!-- tall flask -->
+  <path d="M26 52V32h-4l2-6h10l2 6h-4v20z" fill="#7fc7b5" stroke="#40372e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M26 42h8v10h-8z" fill="#3f9d86"/>
+  <!-- round flask -->
+  <circle cx="52" cy="40" r="11" fill="#d98c8c" stroke="#40372e" stroke-width="3"/>
+  <path d="M48 29h8v-7h-8z" fill="#d6e6ea" stroke="#40372e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M42 42a10 10 0 0 0 20 0z" fill="#b24f4f"/>
+  <!-- candle/book -->
+  <path d="M68 52V40h12v12z" fill="#7b5d8f" stroke="#40372e" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M71 45h6" stroke="#d9c7a0" stroke-width="2"/>
+  <path d="M74 33c-3 3-3 5 0 7 3-2 3-4 0-7z" fill="#f2b84d" stroke="#40372e" stroke-width="1.5"/>
+</svg>

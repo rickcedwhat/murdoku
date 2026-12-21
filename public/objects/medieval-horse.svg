@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Horse">
+  <!-- padded silhouette so scale~1 fits a grid cell -->
+  <ellipse cx="50" cy="90" rx="26" ry="5" fill="#000" opacity=".25"/>
+  <!-- legs -->
+  <path d="M30 62v18M40 64v18M58 64v18M68 62v18" fill="none" stroke="#4a3426" stroke-width="5.5" stroke-linecap="round"/>
+  <path d="M30 62v18M40 64v18M58 64v18M68 62v18" fill="none" stroke="#9a734c" stroke-width="3" stroke-linecap="round"/>
+  <!-- body -->
+  <ellipse cx="48" cy="56" rx="26" ry="15" fill="#b2895e" stroke="#3f2f24" stroke-width="2.8"/>
+  <!-- saddle -->
+  <ellipse cx="46" cy="50" rx="11" ry="7" fill="#e8d7b8" stroke="#3f2f24" stroke-width="2.2"/>
+  <path d="M46 44v14" fill="none" stroke="#3f2f24" stroke-width="2"/>
+  <path d="M36 54c3 5 16 5 20 0" fill="none" stroke="#6a4e34" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- neck + head (kept inside top padding) -->
+  <path d="M64 50c8-1 14-8 16-16 1-4-1-8-5-8-3 0-6 2-7 6-2 6-6 11-13 14z" fill="#b2895e" stroke="#3f2f24" stroke-width="2.8" stroke-linejoin="round"/>
+  <path d="M74 22c5 0 10 3 11 8 1 4-1 7-6 8l-8 1c-4 0-6-3-5-7 1-5 3-10 8-10z" fill="#b2895e" stroke="#3f2f24" stroke-width="2.6" stroke-linejoin="round"/>
+  <ellipse cx="78" cy="28" rx="3.5" ry="2.2" fill="#e8d7b8"/>
+  <circle cx="82" cy="26" r="1.5" fill="#2c221c"/>
+  <!-- ears -->
+  <path d="M76 20l1.5-5 3 4.5M83 21l2.5-5 2.5 5" fill="#b2895e" stroke="#3f2f24" stroke-width="2" stroke-linejoin="round"/>
+  <!-- mane -->
+  <path d="M71 24c-2 5-5 10-10 13" fill="none" stroke="#e8d7b8" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M70 29c-2 4-6 8-10 10" fill="none" stroke="#e8d7b8" stroke-width="2.6" stroke-linecap="round"/>
+  <!-- tail -->
+  <path d="M24 52c-7 3-10 12-7 18 5-3 8-8 10-14z" fill="#e8d7b8" stroke="#3f2f24" stroke-width="2.4" stroke-linejoin="round"/>
+</svg>

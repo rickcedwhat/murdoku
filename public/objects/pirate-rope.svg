@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Rope">
+  <ellipse cx="51" cy="70" rx="42" ry="23" fill="#492d22" opacity=".24"/>
+  <g fill="none" stroke-linejoin="round" stroke-linecap="round" transform="rotate(-16 50 50)">
+    <g stroke="#462f24" stroke-width="15">
+      <ellipse cx="49" cy="56" rx="37" ry="25"/>
+      <ellipse cx="49" cy="47" rx="36" ry="25"/>
+      <ellipse cx="49" cy="40" rx="30" ry="20"/>
+    </g>
+    <g stroke="#d9ab7e" stroke-width="9">
+      <ellipse cx="49" cy="56" rx="37" ry="25"/>
+      <ellipse cx="49" cy="47" rx="36" ry="25"/>
+      <ellipse cx="49" cy="40" rx="30" ry="20"/>
+    </g>
+    <path d="M51 39C36 32 22 47 38 54S86 44 91 71" stroke="#462f24" stroke-width="15"/>
+    <path d="M51 39C36 32 22 47 38 54S86 44 91 71" stroke="#ffdb9e" stroke-width="9"/>
+    <path d="M24 25q3 3 4 7m12-16 4 8m17-6 1 8m9 25-4 7m15-2-5 6M22 72l-1 7m20-3-2 8m19-8-2 8" stroke="#875539" stroke-width="3"/>
+  </g>
+</svg>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Dynamite">
+  <ellipse cx="50" cy="86" rx="38" ry="7" fill="#2a2523" opacity=".25"/>
+  <!-- crate -->
+  <path d="M14 56h72v28H14z" fill="#8d6848" stroke="#40372e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M14 66h72M14 76h72" stroke="#6b4a2f" stroke-width="2.5"/>
+  <!-- sticks -->
+  <g stroke="#6b1f1a" stroke-width="3" stroke-linejoin="round">
+    <rect x="18" y="30" width="14" height="30" rx="3" fill="#c0392b" transform="rotate(-8 25 45)"/>
+    <rect x="34" y="26" width="14" height="34" rx="3" fill="#d24a3a"/>
+    <rect x="50" y="26" width="14" height="34" rx="3" fill="#c0392b"/>
+    <rect x="66" y="30" width="14" height="30" rx="3" fill="#d24a3a" transform="rotate(8 73 45)"/>
+  </g>
+  <path d="M36 36h10M52 36h10" stroke="#f3d9a0" stroke-width="3" stroke-linecap="round"/>
+  <!-- fuse -->
+  <path d="M41 26c0-8 8-8 8-14" fill="none" stroke="#40372e" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="49" cy="11" r="3" fill="#f2b84d"/>
+</svg>

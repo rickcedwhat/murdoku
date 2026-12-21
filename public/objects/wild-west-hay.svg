@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Bale of hay">
+  <ellipse cx="50" cy="86" rx="38" ry="7" fill="#2a2523" opacity=".25"/>
+  <path d="M14 40h72v44H14z" fill="#d9b55a" stroke="#6b4f1f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M14 40l10-12h52l10 12z" fill="#ecd186" stroke="#6b4f1f" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M34 40v44M66 40v44" stroke="#8a6a2a" stroke-width="3.5"/>
+  <path d="M22 52l8 4M42 56l8 4M72 52l6 4M22 70l8 4M46 72l8 4M72 70l6 4M30 34l8-2M58 33l8 2" stroke="#b08a35" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

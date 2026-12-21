@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="House">
+  <ellipse cx="50" cy="86" rx="38" ry="7" fill="#2a2523" opacity=".22"/>
+  <!-- walls -->
+  <path d="M20 46h60v36H20z" fill="#d8c3a0" stroke="#40372e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M20 46h60v6H20z" fill="#bfa77f"/>
+  <!-- timber -->
+  <path d="M38 52v30M62 52v30M20 64h60" stroke="#7a5a3a" stroke-width="3" opacity=".8"/>
+  <!-- roof -->
+  <path d="M12 48L50 16l38 32z" fill="#b5483a" stroke="#40372e" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M20 46l30-24 30 24" fill="none" stroke="#d9705f" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <path d="M28 40l22-18M44 44l22-18" stroke="#8c3328" stroke-width="2" opacity=".6"/>
+  <!-- door + window -->
+  <path d="M44 82V64a6 6 0 0 1 12 0v18z" fill="#6b4a2f" stroke="#40372e" stroke-width="3"/>
+  <rect x="64" y="55" width="11" height="10" rx="1.5" fill="#9fc3d6" stroke="#40372e" stroke-width="2.5"/>
+  <rect x="25" y="55" width="11" height="10" rx="1.5" fill="#9fc3d6" stroke="#40372e" stroke-width="2.5"/>
+</svg>

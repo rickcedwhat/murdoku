@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Shrub">
+  <ellipse cx="50" cy="86" rx="28" ry="6" fill="#2a2523" opacity=".22"/>
+  <circle cx="38" cy="58" r="16" fill="#6aa24a" stroke="#2f4a22" stroke-width="3.2"/>
+  <circle cx="62" cy="58" r="16" fill="#5b9340" stroke="#2f4a22" stroke-width="3.2"/>
+  <circle cx="50" cy="46" r="18" fill="#78b456" stroke="#2f4a22" stroke-width="3.2"/>
+  <path d="M50 70v12" stroke="#6b4a2f" stroke-width="4" stroke-linecap="round"/>
+</svg>

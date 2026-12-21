@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Mud puddle">
+  <path d="M18 52c2-14 18-24 36-22 14 2 28 8 32 22 4 14-6 28-24 32-16 4-34 0-42-12-6-8-6-14-2-20z" fill="#5a4638" stroke="#3a2e26" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M28 50c4-8 16-12 28-10 10 2 18 8 20 16" fill="none" stroke="#7a6550" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+  <ellipse cx="40" cy="48" rx="7" ry="4" fill="#8a7560" opacity=".45"/>
+  <ellipse cx="58" cy="58" rx="9" ry="5" fill="#4a3a30" opacity=".35"/>
+</svg>
