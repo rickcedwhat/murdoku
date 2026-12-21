@@ -2,6 +2,12 @@
 
 A manual-first companion for building and playing deduction puzzle maps. The same versioned puzzle JSON can later be filled by an image parser and corrected in the editor.
 
+## License
+
+The [MIT License](LICENSE) applies to the original software code in this repository.
+
+Puzzle content, including case definitions, clues, maps and character portraits, is excluded from this license. Third-party assets are also excluded. This includes the cases in `local-cases/` and the portraits in `public/people/`. Those materials remain subject to their respective owners' terms.
+
 ## Run locally
 
 ```sh
@@ -22,9 +28,3 @@ The dev server uses port 5180, matching the local Dev Dashboard registration. Ru
 - Autosave the case and deduction marks in this browser; export and import the versioned puzzle definition as JSON.
 
 Photo scanning, AI parsing, automatic clue interpretation, and a multi-case library are later steps. Older puzzle JSON and browser saves are upgraded when loaded.
-
-## License
-
-The [MIT License](LICENSE) applies to the original software code in this repository.
-
-Puzzle content, including case definitions, clues, maps and character portraits, is excluded from this license. Third-party assets are also excluded. This includes the cases in `local-cases/` and the portraits in `public/people/`. Those materials remain subject to their respective owners' terms.
