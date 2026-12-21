@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "authoring": "sh -c 'for PY in python3 \"/Applications/Xcode.app/Contents/Developer/Library/Frameworks/Python3.framework/Versions/3.9/Resources/Python.app/Contents/MacOS/Python\"; do command -v \"$PY\" >/dev/null 2>&1 || [ -x \"$PY\" ] || continue; \"$PY\" -c \"import cv2\" >/dev/null 2>&1 || continue; exec \"$PY\" async-pipeline/tools/authoring_server.py; done; echo \"No Python with OpenCV found for authoring.\" >&2; exit 1'",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run"
   },

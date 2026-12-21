@@ -1,0 +1,85 @@
+.authoring-desk .home-heading { margin-bottom: 6px }
+.scan-history > button { width: 100% }
+.scan-history .authoring-run { grid-template-columns: minmax(0,1fr) auto }
+.scan-history .authoring-run small { max-width: 100% }
+.scan-welcome, .viewfinder, .scan-review {
+  --secondary: #566e6d;
+  --accent: #256449;
+  --stroke: #d1dfd6;
+  --paper: #f7faf7;
+}
+[data-theme="dark"] :is(.scan-welcome,.viewfinder,.scan-review) {
+  --secondary: #aec4c3;
+  --accent: #b1dfc2;
+  --stroke: #455e61;
+  --paper: #243538;
+}
+.scan-welcome {
+  min-height: 410px; padding: 25px 12px; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; text-align: center;
+}
+.scan-welcome svg { color: #36705c; margin-bottom: 22px }
+.scan-welcome h2 { font: bold 30px/1.1 Georgia,serif; letter-spacing: -.04em; margin: 0 }
+.scan-welcome p { color: var(--secondary); font-size: 15px; max-width: 335px; margin: 12px auto 22px; line-height: 1.55 }
+.scan-welcome small { font-size: 12px; line-height: 1.5; color: var(--secondary); max-width: 340px; margin-top: 18px }
+.scan-welcome .primary-button { padding: 12px 25px }
+.scan-row { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 9px }
+.scan-row h2 { margin: 0 auto 0 0; font-size: 18px; letter-spacing: -.02em }
+.scan-row :is(button:not(.primary-button), select) {
+  color: var(--accent); border: 1px solid var(--stroke); padding: 9px 12px;
+  background: var(--paper); border-radius: 8px; font-size: 13px; font-weight: 650;
+}
+.scan-row button:hover { filter: brightness(.95) }
+.scan-row select { max-width: min(340px, 100%) }
+.scan-row input { flex: 1; min-width: 130px }
+.authoring-desk > .home-heading > button { font: inherit; font-weight: 600; font-size: 14px; color: inherit; padding: 9px 12px; border: 1px solid #85928966; border-radius: 8px; background: transparent }
+.viewfinder { display: grid; grid-template-columns: minmax(0,1fr); justify-items: center; gap: 10px }
+.viewfinder .scan-row { width: 100% }
+.authoring-desk:has(.viewfinder) .home-heading { display: none }
+.scan-lens {
+  --scan-height: clamp(240px, 100dvh - 290px, 70dvh);
+  position: relative; background: #0b151b; border-radius: 5px; overflow: hidden; max-width: 100%;
+}
+.scan-frame { position: absolute; top: 50%; left: 50%; transform-origin: center }
+.scan-frame video { display: block; width: 100%; height: 100%; max-width: none; object-fit: contain }
+.scan-framing { color: var(--secondary); font-size: 12px; line-height: 1.45; text-align: center }
+@media (min-width: 651px) {
+  .main-layout:has(.viewfinder) { padding-block: 14px }
+  .scan-lens { --scan-height: clamp(260px, 100dvh - 280px, 80dvh) }
+  .viewfinder .scan-row select { max-width: min(260px, 36%) }
+}
+.scan-lens svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.camera-status { font-size: 14px; font-weight: 600; line-height: 1.4 }
+.camera-status span { flex: 1 1 200px }
+.camera-status small { display: block; color: var(--secondary); font-weight: 500 }
+.camera-status progress { width: 92px; height: 10px; accent-color: #42865a }
+.scan-review { display: grid; gap: 18px }
+.scan-panels { margin: 14px 0 10px; display: grid; gap: 16px; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.scan-panel {
+  cursor: zoom-in; display: flex; flex-direction: column; color: var(--secondary); background: none;
+  border: 0; padding: 0; gap: 8px; min-width: 0;
+}
+.scan-panel > span { display: flex; width: 100%; justify-content: space-between; font-size: 13px; font-weight: 650 }
+.scan-panel svg { display: block; width: 100%; background: #f6f1e3; border-radius: 2px }
+.scan-panel[aria-expanded="true"] { grid-column: 1/-1; width: min(100%, 68dvh); justify-self: center; cursor: zoom-out }
+.scan-panel:hover { color: var(--accent) }
+.scan-meta { font-size: 12px; color: var(--secondary) }
+.scan-actions { justify-content: flex-start; border-top: 1px solid var(--stroke); padding-top: 15px }
+.scan-actions .primary-button { margin-left: auto }
+.scan-actions button.scan-thumb { display: flex; padding: 0; cursor: zoom-in; border-radius: 5px }
+.scan-actions img { height: 68px; max-width: 90px; object-fit: contain; border-radius: 5px }
+.authoring-layout > section { min-width: 0 }
+@media (max-width: 900px) {
+  .scan-history { order: 2 }
+  .authoring-layout:has(.viewfinder) .scan-history { display: none }
+}
+@media (max-width: 650px) {
+  .authoring-desk .home-heading { flex-direction: row; align-items: center; margin: 0 }
+  .authoring-desk .home-heading h1 { font-size: 30px }
+  .authoring-preview.card { padding: 13px; min-height: 0 }
+  .scan-panels { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px }
+  .scan-panel:nth-child(3) { grid-column: 1/-1; max-width: 82%; justify-self: center; width: 100% }
+  .scan-actions .primary-button { margin: 0 }
+  .scan-row h2 { font-size: 16px }
+  .main-layout:has(.viewfinder) { padding: 12px 8px }
+}
