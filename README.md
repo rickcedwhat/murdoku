@@ -2,6 +2,12 @@
 
 A manual-first companion for building and playing deduction puzzle maps. The same versioned puzzle JSON can later be filled by an image parser and corrected in the editor.
 
+## License
+
+The [MIT License](LICENSE) applies to the original software code in this repository.
+
+Puzzle content, including case definitions, clues, maps and character portraits, is excluded from this license. Third-party assets are also excluded. This includes the cases in `local-cases/` and the portraits in `public/people/`. Those materials remain subject to their respective owners' terms.
+
 ## Run locally
 
 ```sh
