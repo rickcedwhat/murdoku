@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 196 100" aria-label="Carriage">
+  <!-- Shadow across both cells -->
+  <ellipse cx="98" cy="92" rx="82" ry="7" fill="#2a2523" opacity=".22"/>
+  <!-- Wagon body (wide) -->
+  <path d="M28 50h140v30H28z" fill="#cfc6b0" stroke="#4a4032" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M34 50l14-20h100l14 20z" fill="#e8dfc8" stroke="#4a4032" stroke-width="3.5" stroke-linejoin="round"/>
+  <!-- Canvas ribs -->
+  <path d="M52 32v18M82 30v20M114 30v20M144 32v18" stroke="#8a7a5a" stroke-width="2.5"/>
+  <!-- Wheels: one near each cell -->
+  <circle cx="58" cy="82" r="13" fill="#5a5148" stroke="#2a2523" stroke-width="3"/>
+  <circle cx="138" cy="82" r="13" fill="#5a5148" stroke="#2a2523" stroke-width="3"/>
+  <circle cx="58" cy="82" r="4.5" fill="#cfc6b0"/>
+  <circle cx="138" cy="82" r="4.5" fill="#cfc6b0"/>
+  <!-- Tongue / hitch -->
+  <path d="M18 58h12M166 58h12" stroke="#4a4032" stroke-width="4" stroke-linecap="round"/>
+</svg>

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Coal pile">
+  <ellipse cx="50" cy="84" rx="40" ry="7" fill="#2a2523" opacity=".3"/>
+  <path d="M12 80c2-14 8-22 16-26 4-12 14-20 24-20 12 0 18 10 20 20 8 4 14 12 16 26z" fill="#4a4a50" stroke="#2a2523" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M28 54l10 6 8-10 12 8 8-6" fill="none" stroke="#2a2523" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M34 44l8 4 6-8" fill="#6a6a72" stroke="#2a2523" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M56 40l8 6 6-8z" fill="#6a6a72" stroke="#2a2523" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M22 72l12-6 10 8 12-8 12 8 8-6" fill="none" stroke="#2a2523" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M40 66l6-4M68 62l4-3" stroke="#9a9aa4" stroke-width="2.5" stroke-linecap="round"/>
+</svg>

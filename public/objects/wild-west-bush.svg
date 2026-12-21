@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Bush">
+  <ellipse cx="50" cy="88" rx="36" ry="7" fill="#2a2523" opacity=".25"/>
+  <circle cx="36" cy="58" r="22" fill="#5a8f3a" stroke="#2f4a22" stroke-width="3"/>
+  <circle cx="64" cy="56" r="20" fill="#6aa24a" stroke="#2f4a22" stroke-width="3"/>
+  <circle cx="50" cy="42" r="18" fill="#7ab85a" stroke="#2f4a22" stroke-width="3"/>
+  <circle cx="48" cy="62" r="16" fill="#4f8035" stroke="#2f4a22" stroke-width="2.5"/>
+</svg>

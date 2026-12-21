@@ -1,0 +1,265 @@
+{
+  "version": 1,
+  "assets": {
+    "horse": {
+      "name": "Horse",
+      "sprite": "/objects/medieval-horse.png",
+      "source": "existing"
+    },
+    "cactus": {
+      "name": "Cactus",
+      "sprite": "/objects/wild-west-cactus.svg",
+      "source": "existing"
+    },
+    "shelf": {
+      "name": "Shelf",
+      "sprite": "/objects/wild-west-shelf.svg",
+      "source": "existing"
+    },
+    "barrel": {
+      "name": "Barrel",
+      "sprite": "/objects/medieval-barrel.svg",
+      "source": "existing"
+    },
+    "sack": {
+      "name": "Sack",
+      "sprite": "/objects/wild-west-sack.svg",
+      "source": "existing"
+    },
+    "safe": {
+      "name": "Safe",
+      "sprite": "/objects/wild-west-safe.svg",
+      "source": "existing"
+    },
+    "tombstone": {
+      "name": "Tombstone",
+      "sprite": "/objects/wild-west-tombstone.svg",
+      "source": "existing"
+    },
+    "bush": {
+      "name": "Bush",
+      "sprite": "/objects/wild-west-bush.svg",
+      "source": "existing"
+    },
+    "coffin": {
+      "name": "Coffin",
+      "sprite": "/objects/wild-west-coffin.svg",
+      "source": "existing"
+    },
+    "buffalo": {
+      "name": "Buffalo",
+      "sprite": "/objects/wild-west-buffalo.svg",
+      "source": "existing"
+    },
+    "carriage": {
+      "name": "Carriage",
+      "sprite": "/objects/wild-west-carriage.svg",
+      "source": "existing"
+    },
+    "ox": {
+      "name": "Ox",
+      "sprite": "/objects/wild-west-ox.svg",
+      "source": "existing"
+    },
+    "hay": {
+      "name": "Hay",
+      "sprite": "/objects/wild-west-hay.svg",
+      "source": "existing"
+    },
+    "campfire": {
+      "name": "Campfire",
+      "sprite": "/objects/wild-west-campfire.svg",
+      "source": "existing"
+    },
+    "dynamite": {
+      "name": "Dynamite",
+      "sprite": "/objects/wild-west-dynamite.svg",
+      "source": "existing"
+    },
+    "coal": {
+      "name": "Coal",
+      "sprite": "/objects/wild-west-coal.svg",
+      "source": "existing"
+    },
+    "tracks": {
+      "name": "Tracks",
+      "sprite": "/objects/wild-west-tracks.svg",
+      "source": "existing"
+    },
+    "shovel": {
+      "name": "Shovel",
+      "sprite": "/objects/wild-west-shovel.svg",
+      "source": "existing"
+    },
+    "piano": {
+      "name": "Piano",
+      "sprite": "/objects/wild-west-piano.png",
+      "source": "existing"
+    },
+    "cow": {
+      "name": "Cow",
+      "sprite": "/objects/medieval-cow.svg",
+      "source": "existing"
+    },
+    "pig": {
+      "name": "Pig",
+      "sprite": "/objects/medieval-pig.svg",
+      "source": "existing"
+    },
+    "boar": {
+      "name": "Boar",
+      "sprite": "/objects/medieval-boar.png",
+      "source": "existing"
+    },
+    "jar": {
+      "name": "Jar",
+      "sprite": "/objects/medieval-jar.svg",
+      "source": "existing"
+    },
+    "cauldron": {
+      "name": "Cauldron",
+      "sprite": "/objects/medieval-jar.svg",
+      "source": "existing"
+    },
+    "pot": {
+      "name": "Pot",
+      "sprite": "/objects/medieval-pot.png",
+      "source": "existing"
+    },
+    "statue": {
+      "name": "Statue",
+      "sprite": "/objects/medieval-statue.png",
+      "source": "existing"
+    },
+    "rock": {
+      "name": "Rock",
+      "sprite": "/objects/medieval-rock.png",
+      "source": "existing"
+    },
+    "rubble": {
+      "name": "Rubble",
+      "sprite": "/objects/medieval-rock.png",
+      "source": "existing"
+    },
+    "well": {
+      "name": "Well",
+      "sprite": "/objects/medieval-well.svg",
+      "source": "existing"
+    },
+    "house": {
+      "name": "House",
+      "sprite": "/objects/medieval-house.svg",
+      "source": "existing"
+    },
+    "catapult": {
+      "name": "Catapult",
+      "sprite": "/objects/medieval-catapult.svg",
+      "source": "existing"
+    },
+    "mud": {
+      "name": "Mud",
+      "sprite": "/objects/medieval-mud.svg",
+      "source": "existing"
+    },
+    "alchemy": {
+      "name": "Alchemy",
+      "sprite": "/objects/medieval-alchemy.svg",
+      "source": "existing"
+    },
+    "time-machine": {
+      "name": "Time Machine",
+      "sprite": "/objects/medieval-time-machine.svg",
+      "source": "existing"
+    },
+    "waterwheel": {
+      "name": "Waterwheel",
+      "sprite": "/objects/medieval-waterwheel.png",
+      "source": "existing"
+    },
+    "weapons-rack": {
+      "name": "Weapons Rack",
+      "sprite": "/objects/weapons-rack.png",
+      "source": "existing"
+    },
+    "crate": {
+      "name": "Crate",
+      "sprite": "/objects/library/crate.svg",
+      "source": "created"
+    },
+    "tree": {
+      "name": "Tree",
+      "sprite": "/objects/library/tree.svg",
+      "source": "created"
+    },
+    "shrub": {
+      "name": "Shrub",
+      "sprite": "/objects/library/shrub.svg",
+      "source": "created"
+    },
+    "boulder": {
+      "name": "Boulder",
+      "sprite": "/objects/library/boulder.svg",
+      "source": "created"
+    },
+    "register": {
+      "name": "Register",
+      "sprite": "/objects/library/register.svg",
+      "source": "created"
+    },
+    "mine-cart": {
+      "name": "Mine cart",
+      "sprite": "/objects/library/mine-cart.svg",
+      "source": "created"
+    },
+    "gold-ore": {
+      "name": "Gold ore",
+      "sprite": "/objects/library/gold-ore.svg",
+      "source": "created"
+    },
+    "basket": {
+      "name": "Basket",
+      "sprite": "/objects/egypt-basket.png",
+      "source": "existing"
+    },
+    "raft": {
+      "name": "Raft",
+      "sprite": "/objects/pirate-raft.png",
+      "source": "existing"
+    },
+    "hammock": {
+      "name": "Hammock",
+      "sprite": "/objects/pirate-hammock.svg",
+      "source": "existing"
+    },
+    "cannon": {
+      "name": "Cannon",
+      "sprite": "/objects/pirate-cannon.png",
+      "source": "existing"
+    },
+    "chest": {
+      "name": "Chest",
+      "sprite": "/objects/egypt-chest.png",
+      "source": "existing"
+    },
+    "rope": {
+      "name": "Rope",
+      "sprite": "/objects/pirate-rope.svg",
+      "source": "existing"
+    },
+    "shark": {
+      "name": "Shark",
+      "sprite": "/objects/pirate-shark.svg",
+      "source": "existing"
+    },
+    "palm-tree": {
+      "name": "Palm Tree",
+      "sprite": "/objects/pirate-palm-tree.png",
+      "source": "existing"
+    },
+    "blood": {
+      "name": "Blood",
+      "sprite": "/objects/library/blood.svg",
+      "source": "created"
+    }
+  }
+}

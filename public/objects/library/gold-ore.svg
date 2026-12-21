@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Gold ore">
+  <ellipse cx="50" cy="86" rx="28" ry="6" fill="#2a2523" opacity=".22"/>
+  <path d="M20 68c3-18 14-32 30-34 16-2 30 12 32 28 2 12-8 22-24 24-17 2-36-4-38-18z" fill="#d4ae45" stroke="#6d5320" stroke-width="3.4" stroke-linejoin="round"/>
+  <path d="M32 50c7-8 16-11 25-6" fill="none" stroke="#f6e3a4" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M40 68c8 5 20 4 28-2" fill="none" stroke="#a7842c" stroke-width="2.4" stroke-linecap="round"/>
+  <circle cx="58" cy="58" r="3.4" fill="#f3d57c"/>
+  <circle cx="46" cy="62" r="2.4" fill="#f7e7b0"/>
+</svg>

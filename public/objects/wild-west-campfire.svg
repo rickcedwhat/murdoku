@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" aria-label="Campfire">
+  <ellipse cx="50" cy="82" rx="38" ry="8" fill="#2a2523" opacity=".25"/>
+  <!-- stone ring -->
+  <g fill="#cfcac0" stroke="#4a4540" stroke-width="3">
+    <ellipse cx="22" cy="68" rx="9" ry="6.5"/><ellipse cx="36" cy="78" rx="9" ry="6.5"/><ellipse cx="54" cy="80" rx="9" ry="6.5"/>
+    <ellipse cx="72" cy="76" rx="9" ry="6.5"/><ellipse cx="82" cy="64" rx="8" ry="6"/><ellipse cx="78" cy="52" rx="8" ry="6"/>
+    <ellipse cx="22" cy="54" rx="8" ry="6"/><ellipse cx="30" cy="44" rx="8" ry="6"/><ellipse cx="68" cy="42" rx="8" ry="6"/>
+  </g>
+  <ellipse cx="50" cy="62" rx="24" ry="14" fill="#3a3330"/>
+  <!-- logs -->
+  <path d="M32 66l36-8M34 58l32 10" stroke="#6b4a2f" stroke-width="6" stroke-linecap="round"/>
+  <!-- flames -->
+  <path d="M50 20c4 10 14 16 10 30-2 7-8 10-10 10s-10-3-12-10c-3-10 6-14 8-22 3 4 3 6 4 2z" fill="#f0852d" stroke="#8a3a12" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M50 36c3 6 8 9 6 17-1 4-4 6-6 6s-6-2-7-6c-2-6 4-9 7-17z" fill="#ffd45a"/>
+</svg>

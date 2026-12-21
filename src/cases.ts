@@ -1,4 +1,4 @@
-import { changeDeduction, newBranchWorkspace, parseBranchWorkspace, type BranchWorkspace, type CellNote } from './branches';
+import { changeDeduction, encodeBranchWorkspace, newBranchWorkspace, parseBranchWorkspace, type BranchWorkspace, type CellNote } from './branches';
 import { objectCells, parsePuzzle, type Cell, type Placement, type Puzzle } from './puzzle';
 
 export const CASE_LIBRARY_KEY = 'murdoku-cases-v1';
@@ -13,6 +13,24 @@ export type SavedCase = {
   lastMode: CaseMode;
   updatedAt: string;
 };
+
+export type CaseSort = 'recent' | 'oldest' | 'title-asc' | 'title-desc';
+
+export function sortCases(cases: SavedCase[], sort: CaseSort): SavedCase[] {
+  const byTitle = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+  return [...cases].sort((left, right) => {
+    if (sort === 'recent' || sort === 'oldest') {
+      const difference = Date.parse(right.updatedAt) - Date.parse(left.updatedAt);
+      if (difference) return sort === 'recent' ? difference : -difference;
+    }
+    const titleDifference = byTitle.compare(left.puzzle.title.trim(), right.puzzle.title.trim());
+    return sort === 'title-desc' ? -titleDifference : titleDifference;
+  });
+}
+
+export function serializeCaseLibrary(cases: SavedCase[]): string {
+  return JSON.stringify({ version: 1, cases: cases.map((saved) => ({ ...saved, branchWorkspace: encodeBranchWorkspace(saved.branchWorkspace) })) });
+}
 
 function legacyDeduction(raw: Record<string, unknown>, puzzle: Puzzle) {
   const placements = (Array.isArray(raw.placements) ? raw.placements : []).filter((item): item is Placement =>
@@ -92,13 +110,14 @@ export function importTargetsActiveCase(imported: Puzzle, activeCaseId: string |
 export function fillLineWithXs(workspace: BranchWorkspace, puzzle: Puzzle, confirmedCell: Cell, axis: 'row' | 'column'): BranchWorkspace {
   const deduction = workspace.branches.find((branch) => branch.id === workspace.activeId)?.present;
   const placement = deduction?.placements.find((item) => item.cell === confirmedCell);
-  if (!placement) return workspace;
+  const isOccupiedNote = (note?: CellNote) => note?.type === 'occupied' || (note?.type === 'candidates' && !!note.occupied);
+  if (!placement && !isOccupiedNote(deduction?.notes[confirmedCell])) return workspace;
   const [targetRow, targetCol] = confirmedCell.split(',').map(Number);
   const occupied = new Set<string>(deduction?.placements.map((item) => item.cell));
   const blocked = new Set<string>(puzzle.objects.filter((object) => !object.side && !puzzle.objectKinds.find((kind) => kind.id === object.kindId)?.canOccupy).flatMap((object) => objectCells(puzzle, object)));
   const cells = puzzle.playable.filter((key) => {
     const [row, col] = key.split(',').map(Number);
-    return (axis === 'row' ? row === targetRow : col === targetCol) && key !== confirmedCell && !occupied.has(key) && !blocked.has(key) && deduction?.notes[key]?.type !== 'blocked';
+    return (axis === 'row' ? row === targetRow : col === targetCol) && key !== confirmedCell && !occupied.has(key) && !blocked.has(key) && deduction?.notes[key]?.type !== 'blocked' && !isOccupiedNote(deduction?.notes[key]);
   });
   if (!cells.length) return workspace;
   return changeDeduction(workspace, (state) => {
@@ -115,7 +134,8 @@ export function removeConfirmedCandidate(workspace: BranchWorkspace, suspectId: 
     for (const [key, note] of Object.entries(state.notes)) {
       if (key === confirmedCell || note.type !== 'candidates') continue;
       const suspectIds = note.suspectIds.filter((id) => id !== suspectId);
-      if (suspectIds.length) state.notes[key] = { type: 'candidates', suspectIds };
+      if (suspectIds.length) state.notes[key] = { type: 'candidates', suspectIds, ...(note.occupied ? { occupied: true } : {}), ...(note.only && suspectIds.length === 1 ? { only: true } : {}) };
+      else if (note.occupied) state.notes[key] = { type: 'occupied' };
       else delete state.notes[key];
     }
     return state;
