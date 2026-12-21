@@ -26,6 +26,115 @@ def to_working_gray(img: np.ndarray) -> np.ndarray:
     return cv2.GaussianBlur(g, (3, 3), 0)
 
 
+def pad_image_outside_grid(img: np.ndarray, pad: int = 48) -> tuple[np.ndarray, int]:
+    """Parchment margin outside the board only — lattice coords stay unchanged.
+
+    Step-1 warp maps ruled outers to the image rim. Stroke-width sampling needs
+    pixels on both sides of a line; paste the warp into a larger canvas so the
+    outer ink is not flush with the edge. Callers keep the original hs/vs and
+    pass `pad` into measure/run (do not bake pad into the lattice).
+    """
+    pad = max(8, int(pad))
+    height, width = img.shape[:2]
+    border = np.concatenate(
+        [
+            img[0, :, :].reshape(-1, 3),
+            img[-1, :, :].reshape(-1, 3),
+            img[:, 0, :].reshape(-1, 3),
+            img[:, -1, :].reshape(-1, 3),
+        ],
+        axis=0,
+    )
+    fill = np.median(border, axis=0).astype(np.uint8)
+    out = np.full((height + 2 * pad, width + 2 * pad, 3), fill, np.uint8)
+    out[pad : pad + height, pad : pad + width] = img
+    return out, pad
+
+
+def normalize_cell_floors(
+    img: np.ndarray,
+    hs: np.ndarray,
+    vs: np.ndarray,
+    *,
+    mode: str = "median",
+    clip: float = 40.0,
+    use_clahe: bool = False,
+) -> tuple[np.ndarray, np.ndarray, float]:
+    """Force every cell interior to the same floor level (keep border bands).
+
+    mode:
+      - median / deshade: target = median cell floor (case 26 clamped deshade)
+      - allshade: target = darker floor (p25 of cell medians) so every cell
+        gets the same shade — often better for thick/thin than lifting shade away
+    """
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    if use_clahe:
+        g0 = cv2.createCLAHE(3.0, (8, 8)).apply(gray).astype(np.float32)
+    else:
+        g0 = gray.astype(np.float32)
+    rows = len(hs) - 1
+    cols = len(vs) - 1
+    cell_med = np.zeros((rows, cols), float)
+    for r in range(rows):
+        for c in range(cols):
+            y0 = int(round(float(hs[r]))) + 3
+            y1 = int(round(float(hs[r + 1]))) - 3
+            x0 = int(round(float(vs[c]))) + 3
+            x1 = int(round(float(vs[c + 1]))) - 3
+            patch = g0[max(0, y0) : max(0, y1), max(0, x0) : max(0, x1)]
+            cell_med[r, c] = float(np.median(patch)) if patch.size else float(np.median(g0))
+    mode_key = (mode or "median").strip().lower()
+    if mode_key in {"allshade", "shade", "flat_all_shade", "all_shade"}:
+        target = float(np.percentile(cell_med, 25))
+    else:
+        target = float(np.median(cell_med))
+    flat = g0.copy()
+    for r in range(rows):
+        for c in range(cols):
+            y0 = int(round(float(hs[r]))) + 2
+            y1 = int(round(float(hs[r + 1]))) - 2
+            x0 = int(round(float(vs[c]))) + 2
+            x1 = int(round(float(vs[c + 1]))) - 2
+            if y1 <= y0 or x1 <= x0:
+                continue
+            delta = float(np.clip(target - cell_med[r, c], -clip, clip))
+            flat[y0:y1, x0:x1] = np.clip(g0[y0:y1, x0:x1] + delta, 0, 255)
+    flat_u8 = np.clip(flat, 0, 255).astype(np.uint8)
+    return cv2.cvtColor(flat_u8, cv2.COLOR_GRAY2BGR), cell_med, target
+
+
+def clamped_deshade(
+    img: np.ndarray,
+    hs: np.ndarray,
+    vs: np.ndarray,
+    *,
+    clip: float = 40.0,
+    use_clahe: bool = True,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Legacy wrapper: median-target floor flatten (case 26)."""
+    flat, cell_med, _ = normalize_cell_floors(
+        img, hs, vs, mode="median", clip=clip, use_clahe=use_clahe
+    )
+    return flat, cell_med
+
+
+def thr_masks_identical(
+    Hw: np.ndarray,
+    Vw: np.ndarray,
+    thr_list: list[float],
+    *,
+    force_outer: bool = True,
+) -> bool:
+    """True when every cutoff yields the same Hb/Vb (bimodal-broken widths)."""
+    keys: set[tuple[bytes, bytes]] = set()
+    for thr in thr_list:
+        Hb, Vb = classify_walls(Hw, Vw, thr, force_outer=force_outer)
+        keys.add((Hb.tobytes(), Vb.tobytes()))
+        if len(keys) > 1:
+            return False
+    return True
+
+
 def refine_h_line(g: np.ndarray, y_seed: float, band: int = 10) -> np.ndarray:
     Himg, Wimg = g.shape[:2]
     ys, xs = [], []
@@ -160,12 +269,48 @@ def measure_stroke_widths(
     return hs, vs, Hw, Vw
 
 
+def close_thick_gaps(Hb: np.ndarray, Vb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Extend already-thick wall runs across 1-cell gaps / outer stubs.
+
+    Dark floors (flat-all-shade) sometimes drop one segment of a clearly thick
+    run — e.g. Explosives bottom edge missing only at the outer column. Filling
+    single holes and outer-adjacent stubs makes thick walls read as continuous
+    without inventing new long walls.
+    """
+    Hb = Hb.copy()
+    Vb = Vb.copy()
+    for r in range(Hb.shape[0]):
+        row = Hb[r]
+        for c in range(1, len(row) - 1):
+            if row[c] == 0 and row[c - 1] == 1 and row[c + 1] == 1:
+                row[c] = 1
+        if row[0] == 0 and row[1] == 1:
+            row[0] = 1
+        if row[-1] == 0 and row[-2] == 1:
+            row[-1] = 1
+    for c in range(Vb.shape[1]):
+        col = Vb[:, c]
+        for r in range(1, len(col) - 1):
+            if col[r] == 0 and col[r - 1] == 1 and col[r + 1] == 1:
+                col[r] = 1
+        if col[0] == 0 and col[1] == 1:
+            col[0] = 1
+        if col[-1] == 0 and col[-2] == 1:
+            col[-1] = 1
+    Hb[0, :] = 1
+    Hb[-1, :] = 1
+    Vb[:, 0] = 1
+    Vb[:, -1] = 1
+    return Hb, Vb
+
+
 def classify_walls(
     Hw: np.ndarray,
     Vw: np.ndarray,
     thr: float,
     force_outer: bool = True,
     doors: list | None = None,
+    close_gaps: bool = True,
 ) -> tuple[np.ndarray, np.ndarray]:
     Hb = (Hw >= thr).astype(np.uint8)
     Vb = (Vw >= thr).astype(np.uint8)
@@ -182,6 +327,8 @@ def classify_walls(
                 Hb[r, c] = 1
             else:
                 Vb[r, c] = 1
+    if close_gaps:
+        Hb, Vb = close_thick_gaps(Hb, Vb)
     return Hb, Vb
 
 
@@ -254,9 +401,13 @@ def _draw_edge_overlay(
             elif mode == "widths":
                 w = float(Hw[r, c]) if Hw is not None else 0.0
                 color, thick = _width_color(w, thr), 2 if w >= thr else 1
-            else:  # walls
+            else:  # walls — fat black underlay + red so thick runs read obviously
                 on = bool(Hb[r, c]) if Hb is not None else False
-                color, thick = ((40, 40, 220), 3) if on else ((160, 200, 160), 1)
+                if on:
+                    cv2.line(ov, (x0, y), (x1, y), (0, 0, 0), 7, cv2.LINE_AA)
+                    color, thick = (40, 40, 220), 4
+                else:
+                    color, thick = (160, 200, 160), 1
             cv2.line(ov, (x0, y), (x1, y), color, thick, cv2.LINE_AA)
     for r in range(n_h):
         for c in range(n_v + 1):
@@ -269,7 +420,11 @@ def _draw_edge_overlay(
                 color, thick = _width_color(w, thr), 2 if w >= thr else 1
             else:
                 on = bool(Vb[r, c]) if Vb is not None else False
-                color, thick = ((40, 40, 220), 3) if on else ((160, 200, 160), 1)
+                if on:
+                    cv2.line(ov, (x, y0), (x, y1), (0, 0, 0), 7, cv2.LINE_AA)
+                    color, thick = (40, 40, 220), 4
+                else:
+                    color, thick = (160, 200, 160), 1
             cv2.line(ov, (x, y0), (x, y1), color, thick, cv2.LINE_AA)
     return ov
 
@@ -312,22 +467,83 @@ def run(
     force_outer: bool = True,
     thr_sweep: list[float] | None = None,
     step1_lattice_jpg: Path | None = None,
+    working_base: str = "shaded",
+    outer_pad: int | None = None,
 ) -> dict:
+    """Measure thick/thin walls.
+
+    working_base:
+      - shaded: stroke widths on the Step-1 warp (Case 28 default)
+      - deshade: median-target cell-floor flatten before widths
+      - allshade: every cell gets the same darker shade floor (preferred for authoring)
+      - auto: shaded first; if thr masks collapse, remakeasure on allshade
+
+    outer_pad: parchment margin outside the grid for sampling only. Lattice
+    hs/vs in the handoff and returned payload stay in unpadded grid coords.
+    """
     img = cv2.imread(str(warp))
     if img is None:
         raise FileNotFoundError(f"cannot read warp image: {warp}")
     hand = json.loads(handoff_step1.read_text())
     rows, cols, hs0, vs0 = load_step1_lattice(hand)
     doors = load_doors(doors_path)
+    sweep = thr_sweep or [5.1, 5.5, 6.0, 7.0]
+    base_mode = (working_base or "shaded").strip().lower()
+    if base_mode in {"shade", "flat_all_shade", "all_shade"}:
+        base_mode = "allshade"
+    if base_mode not in {"shaded", "deshade", "allshade", "auto"}:
+        raise ValueError(f"working_base must be shaded|deshade|allshade|auto, got {working_base!r}")
 
-    hs, vs, Hw, Vw = measure_stroke_widths(img, hs0, vs0)
+    # Margin is outside the grid; never bake it into stored lattice coords.
+    if outer_pad is None:
+        outer_pad = int(hand.get("pad") or 0)
+    pad = max(0, int(outer_pad))
+    if pad > 0:
+        work_img, pad = pad_image_outside_grid(img, pad=pad)
+    else:
+        work_img = img
+    hs_work = np.asarray(hs0, float) + pad
+    vs_work = np.asarray(vs0, float) + pad
+
+    floor_mode = "allshade" if base_mode in {"allshade", "auto"} else "median"
+    # Precompute both so auto can fall back; authoring prefers allshade.
+    deshade_img, cell_med_deshade, _ = normalize_cell_floors(
+        work_img, hs_work, vs_work, mode="median", use_clahe=True
+    )
+    allshade_img, cell_med_all, floor_target = normalize_cell_floors(
+        work_img, hs_work, vs_work, mode="allshade", use_clahe=True
+    )
+    chosen = "shaded"
+    measure_img = work_img
+    cell_med = cell_med_all
+    if base_mode == "deshade":
+        chosen = "deshade"
+        measure_img = deshade_img
+        cell_med = cell_med_deshade
+    elif base_mode == "allshade":
+        chosen = "allshade"
+        measure_img = allshade_img
+        cell_med = cell_med_all
+    elif base_mode == "auto":
+        hs_s, vs_s, Hw_s, Vw_s = measure_stroke_widths(work_img, hs_work, vs_work)
+        if thr_masks_identical(Hw_s, Vw_s, sweep, force_outer=force_outer):
+            chosen = "allshade"
+            measure_img = allshade_img
+            cell_med = cell_med_all
+        else:
+            chosen = "shaded"
+            hs, vs, Hw, Vw = hs_s - pad, vs_s - pad, Hw_s, Vw_s
+
+    if base_mode != "auto" or chosen != "shaded":
+        hs_m, vs_m, Hw, Vw = measure_stroke_widths(measure_img, hs_work, vs_work)
+        hs, vs = hs_m - pad, vs_m - pad
     Hb, Vb = classify_walls(Hw, Vw, thr, force_outer=force_outer, doors=doors)
 
     out_dir.mkdir(parents=True, exist_ok=True)
     # Wipe stale Step-2 figure names so report never shows a prior run.
     for stale in out_dir.glob("s2_*.jpg"):
         stale.unlink()
-    for stale in ("walls_overlay.jpg",):
+    for stale in ("walls_overlay.jpg", "s2_1_deshade.jpg"):
         p = out_dir / stale
         if p.exists():
             p.unlink()
@@ -336,39 +552,57 @@ def run(
     np.save(out_dir / "Vw.npy", Vw)
     np.save(out_dir / "Hb.npy", Hb)
     np.save(out_dir / "Vb.npy", Vb)
+    np.save(out_dir / "cell_med.npy", cell_med)
+    cv2.imwrite(str(out_dir / "s2_1_deshade.jpg"), deshade_img)
+    cv2.imwrite(str(out_dir / "s2_1_allshade.jpg"), allshade_img)
+    if chosen in {"deshade", "allshade"}:
+        cv2.imwrite(str(out_dir / "s2_1_floor_norm.jpg"), measure_img)
 
     # 2.1 — start where 1.9 left off (prefer exact 1.9 artifact).
     s21 = out_dir / "s2_1_base.jpg"
     if step1_lattice_jpg is not None and step1_lattice_jpg.exists():
         shutil.copy2(step1_lattice_jpg, s21)
     else:
-        cv2.imwrite(str(s21), _draw_seed_lattice(img, hs0, vs0))
+        cv2.imwrite(str(s21), _draw_seed_lattice(work_img, hs_work, vs_work))
 
+    # Overlays on the padded measurement canvas; lattice drawn at hs+pad.
+    hs_draw = np.asarray(hs, float) + pad
+    vs_draw = np.asarray(vs, float) + pad
     # 2.2 — ink-refine of the same lattice (measurement snap).
     cv2.imwrite(
         str(out_dir / "s2_2_ink_refine.jpg"),
-        _draw_edge_overlay(img, hs, vs, mode="refine"),
+        _draw_edge_overlay(measure_img, hs_draw, vs_draw, mode="refine"),
     )
     # 2.3 — widths
     cv2.imwrite(
         str(out_dir / "s2_3_widths.jpg"),
-        _draw_edge_overlay(img, hs, vs, Hw, Vw, thr=thr, mode="widths"),
+        _draw_edge_overlay(measure_img, hs_draw, vs_draw, Hw, Vw, thr=thr, mode="widths"),
     )
     # 2.5 — thr sweep (before / alongside chosen walls)
-    sweep = thr_sweep or [5.1, 5.5, 6.0, 7.0]
     cv2.imwrite(
         str(out_dir / "s2_5_thr_sweep.jpg"),
-        _draw_thr_sweep(img, hs, vs, Hw, Vw, sweep, force_outer),
+        _draw_thr_sweep(measure_img, hs_draw, vs_draw, Hw, Vw, sweep, force_outer),
     )
     # 2.4 — walls at chosen thr
-    walls_ov = _draw_edge_overlay(img, hs, vs, Hw, Vw, Hb, Vb, thr=thr, mode="walls")
+    walls_ov = _draw_edge_overlay(measure_img, hs_draw, vs_draw, Hw, Vw, Hb, Vb, thr=thr, mode="walls")
     cv2.imwrite(str(out_dir / "s2_4_walls.jpg"), walls_ov)
     cv2.imwrite(str(out_dir / "walls_overlay.jpg"), walls_ov)
 
     all_w = np.concatenate([Hw.ravel(), Vw.ravel()])
+    if chosen == "allshade":
+        working_label = "flat_all_shade"
+        method = "1.9 lattice → flat-all-shade floors → ink-refine → median stroke width → thr → Hb/Vb"
+    elif chosen == "deshade":
+        working_label = "clamped_deshade"
+        method = "1.9 lattice → clamped deshade → ink-refine → median stroke width → thr → Hb/Vb"
+    else:
+        working_label = "step1_dest_lattice_on_shaded_warp"
+        method = "1.9 lattice → ink-refine → median stroke width → thr → Hb/Vb"
     payload = {
-        "working_base": "step1_dest_lattice_on_shaded_warp",
-        "method": "1.9 lattice → ink-refine → median stroke width → thr → Hb/Vb",
+        "working_base": working_label,
+        "working_base_requested": base_mode,
+        "working_base_chosen": chosen,
+        "method": method,
         "locked_by": {"walls": "cv"},
         "status": "IN_PROGRESS",
         "thr": float(thr),
@@ -377,6 +611,8 @@ def run(
         "thr_picked_by": "config",  # agent may override after viewing 2.5
         "rows": rows,
         "cols": cols,
+        "outer_pad": int(pad),
+        "floor_target": round(float(floor_target), 3) if chosen == "allshade" else None,
         "hs_seed": [round(float(v), 2) for v in hs0],
         "vs_seed": [round(float(v), 2) for v in vs0],
         "hs": [round(float(v), 2) for v in hs],
@@ -386,6 +622,7 @@ def run(
         "force_outer": bool(force_outer),
         "doors_sealed": doors,
         "counts": {"Hb": int(Hb.sum()), "Vb": int(Vb.sum())},
+        "shade_spread": round(float(cell_med.max() - cell_med.min()), 3),
         "width_stats": {
             "median": round(float(np.median(all_w)), 3),
             "p25": round(float(np.percentile(all_w, 25)), 3),
@@ -396,6 +633,8 @@ def run(
         },
         "artifacts": {
             "2.1": "s2_1_base.jpg",
+            "2.1b": "s2_1_deshade.jpg",
+            "2.1c": "s2_1_allshade.jpg",
             "2.2": "s2_2_ink_refine.jpg",
             "2.3": "s2_3_widths.jpg",
             "2.5": "s2_5_thr_sweep.jpg",
@@ -429,6 +668,18 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="do not force the outer frame to thick",
     )
+    ap.add_argument(
+        "--working-base",
+        choices=("shaded", "deshade", "allshade", "auto"),
+        default="shaded",
+        help="shaded warp (default), deshade, flat-all-shade, or auto-fallback when thr masks collapse",
+    )
+    ap.add_argument(
+        "--outer-pad",
+        type=int,
+        default=None,
+        help="parchment margin outside the grid for sampling (lattice stays unpadded)",
+    )
     args = ap.parse_args(argv)
 
     payload = run(
@@ -439,6 +690,8 @@ def main(argv: list[str] | None = None) -> int:
         doors_path=args.doors,
         force_outer=not args.no_force_outer,
         step1_lattice_jpg=args.step1_lattice,
+        working_base=args.working_base,
+        outer_pad=args.outer_pad,
     )
     print(
         f"wrote {args.out_dir}/walls_handoff.json  "

@@ -56,6 +56,55 @@ def seal_doors(
     return Hb, Vb
 
 
+def walls_from_rooms(
+    rooms: list[list[str] | dict],
+    rows: int,
+    cols: int,
+) -> tuple[np.ndarray, np.ndarray, list[list[tuple[int, int]]]]:
+    """Derive thick Hb/Vb from agent-locked room polyominoes (case 26 style)."""
+    label = -np.ones((rows, cols), int)
+    comps: list[list[tuple[int, int]]] = []
+    for room in rooms:
+        cells_raw = room.get("cells") if isinstance(room, dict) else room
+        cells: list[tuple[int, int]] = []
+        for key in cells_raw or []:
+            if isinstance(key, (list, tuple)) and len(key) >= 2:
+                r, c = int(key[0]), int(key[1])
+            else:
+                parts = str(key).split(",")
+                r, c = int(parts[0]), int(parts[1])
+            if not (0 <= r < rows and 0 <= c < cols):
+                raise ValueError(f"room cell out of range: {r},{c}")
+            if label[r, c] >= 0:
+                raise ValueError(f"cell {r},{c} appears in multiple rooms")
+            label[r, c] = len(comps)
+            cells.append((r, c))
+        if not cells:
+            raise ValueError("empty room in rooms lock")
+        comps.append(sorted(cells))
+    missing = [(r, c) for r in range(rows) for c in range(cols) if label[r, c] < 0]
+    if missing:
+        raise ValueError(
+            f"rooms lock must cover every cell; missing {len(missing)} "
+            f"(e.g. {missing[0][0]},{missing[0][1]})"
+        )
+    Hb = np.zeros((rows + 1, cols), np.uint8)
+    Vb = np.zeros((rows, cols + 1), np.uint8)
+    Hb[0, :] = 1
+    Hb[-1, :] = 1
+    Vb[:, 0] = 1
+    Vb[:, -1] = 1
+    for r in range(rows):
+        for c in range(cols - 1):
+            if label[r, c] != label[r, c + 1]:
+                Vb[r, c + 1] = 1
+    for r in range(rows - 1):
+        for c in range(cols):
+            if label[r, c] != label[r + 1, c]:
+                Hb[r + 1, c] = 1
+    return Hb, Vb, comps
+
+
 def components(Hb: np.ndarray, Vb: np.ndarray) -> list[list[tuple[int, int]]]:
     rows, cols = Vb.shape[0], Hb.shape[1]
     lab = -np.ones((rows, cols), int)

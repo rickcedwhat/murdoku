@@ -22,6 +22,90 @@ import cv2
 import numpy as np
 
 
+def _heal_paper_edge_bites(
+    mask: np.ndarray,
+    *,
+    band: int,
+    win: int | None = None,
+    row_frac: float = 0.35,
+) -> tuple[np.ndarray, dict]:
+    """Fill concave GrabCut bites on the **left** page edge only.
+
+    Binding/gutter shadow often carves into the left silhouette (Case 27).
+    Healing top/right tended to escape the page into table/shadow, so those
+    edges are left alone. Used by Step 1.2 / 3.2.
+    """
+    H, W = mask.shape[:2]
+    if win is None:
+        win = max(24, int(0.05 * min(H, W)))
+    out = mask.copy()
+    row_cov = (mask > 0).mean(axis=1)
+    good_y = np.where(row_cov > row_frac)[0]
+    heal_meta: dict = {
+        "edge_heal": False,
+        "edge_heal_side": "left",
+        "edge_heal_win": int(win),
+        "pixels_added": 0,
+    }
+    if len(good_y) < 20:
+        return out, heal_meta
+
+    y0, y1 = int(good_y[0]), int(good_y[-1])
+    before = int((out > 0).sum())
+
+    left = np.full(H, W, np.int32)
+    right = np.full(H, -1, np.int32)
+    for y in range(y0, y1 + 1):
+        xs = np.where(mask[y, :] > 0)[0]
+        if len(xs):
+            left[y] = int(xs[0])
+            right[y] = int(xs[-1])
+    left_vals = left[y0 : y1 + 1].astype(np.float64)
+    left_band = float(np.percentile(left_vals, 20))
+    wide_y = max(win, int(0.12 * (y1 - y0 + 1)))
+    for y in range(y0, y1 + 1):
+        if right[y] < 0:
+            continue
+        a, b = max(y0, y - wide_y), min(y1, y + wide_y)
+        local_l = float(np.percentile(left[a : b + 1], 15))
+        # Pull bitten left edges (larger x) toward the shallow local/global band.
+        # Do not move the right edge.
+        x_lo = int(round(min(float(left[y]), local_l, left_band + 12)))
+        x_lo = max(0, min(W - 1, x_lo))
+        x_hi = int(right[y])
+        if x_lo <= x_hi:
+            out[y, x_lo : x_hi + 1] = 255
+
+    # Never claim the photo-border band as paper.
+    clear = max(1, band - 2)
+    out[:clear, :] = 0
+    out[-clear:, :] = 0
+    out[:, :clear] = 0
+    out[:, -clear:] = 0
+
+    n, labels, stats, _ = cv2.connectedComponentsWithStats(out, 8)
+    if n <= 1:
+        return mask, heal_meta
+    i = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    out = (labels == i).astype(np.uint8) * 255
+    added = int((out > 0).sum()) - before
+    le0 = [int(left[y]) for y in range(y0, y1 + 1) if left[y] < W]
+    le1 = []
+    for y in range(y0, y1 + 1):
+        xs = np.where(out[y, :] > 0)[0]
+        if len(xs):
+            le1.append(int(xs[0]))
+    heal_meta.update(
+        {
+            "edge_heal": True,
+            "pixels_added": max(0, added),
+            "left_edge_std_before": round(float(np.std(le0)), 2) if le0 else None,
+            "left_edge_std_after": round(float(np.std(le1)), 2) if le1 else None,
+        }
+    )
+    return out, heal_meta
+
+
 def detect_paper_mask(bgr: np.ndarray) -> tuple[np.ndarray, list[int], dict]:
     """Book-page mask. Does not assume a dark table — only photo-border ≠ page."""
     H, W = bgr.shape[:2]
@@ -59,14 +143,264 @@ def detect_paper_mask(bgr: np.ndarray) -> tuple[np.ndarray, list[int], dict]:
     cnts, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     fill = np.zeros_like(mask)
     cv2.drawContours(fill, [max(cnts, key=cv2.contourArea)], -1, 255, -1)
-    x, y, ww, hh = cv2.boundingRect(max(cnts, key=cv2.contourArea))
+    # Step 1.2: heal shadow/print bites along the outer edge (Case 27 cmap top).
+    fill, heal_meta = _heal_paper_edge_bites(fill, band=band)
+    ys, xs = np.where(fill > 0)
+    if len(xs) == 0:
+        x, y, ww, hh = 0, 0, 0, 0
+    else:
+        x, y = int(xs.min()), int(ys.min())
+        ww, hh = int(xs.max() - xs.min() + 1), int(ys.max() - ys.min() + 1)
     meta = {
         "method": "grabcut_border_bg_center_fg",
         "paper_xywh": [int(x), int(y), int(ww), int(hh)],
         "paper_frac": round(float((fill > 0).mean()), 4),
         "border_band_px": int(band),
+        **heal_meta,
     }
     return fill, [int(x), int(y), int(ww), int(hh)], meta
+
+
+def gutter_shadow_delta(bgr: np.ndarray, paper_mask: np.ndarray) -> dict:
+    """Measure left-gutter darkness against mid-page paper."""
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)
+    L = lab[:, :, 0]
+    ys, xs = np.where(paper_mask > 0)
+    meta = {"delta": 0.0, "left_L": None, "ref_L": None, "reason": "no_paper"}
+    if len(xs) < 100:
+        return meta
+    x0, x1 = int(xs.min()), int(xs.max())
+    pw = max(1, x1 - x0 + 1)
+    y_lo = int(np.percentile(ys, 12))
+    y_hi = int(np.percentile(ys, 72))
+    left_sl = slice(x0, x0 + max(16, pw // 12))
+    mid_sl = slice(x0 + pw // 4, x0 + pw // 2)
+    left_pix = L[y_lo:y_hi, left_sl][paper_mask[y_lo:y_hi, left_sl] > 0]
+    mid_pix = L[y_lo:y_hi, mid_sl][paper_mask[y_lo:y_hi, mid_sl] > 0]
+    if len(left_pix) < 80 or len(mid_pix) < 80:
+        meta["reason"] = "sparse"
+        return meta
+    left_L = float(np.percentile(left_pix, 25))
+    ref_L = float(np.median(mid_pix))
+    meta.update(
+        {
+            "delta": round(ref_L - left_L, 1),
+            "left_L": round(left_L, 1),
+            "ref_L": round(ref_L, 1),
+            "reason": "measured",
+            "paper_x0": x0,
+            "paper_x1": x1,
+        }
+    )
+    return meta
+
+
+def register_generated_page(orig: np.ndarray, generated: np.ndarray) -> tuple[np.ndarray, dict]:
+    """Scale and register a generated page onto the original photo."""
+    oh, ow = orig.shape[:2]
+    resized = cv2.resize(generated, (ow, oh), interpolation=cv2.INTER_CUBIC)
+    gray_o = cv2.cvtColor(orig, cv2.COLOR_BGR2GRAY)
+    gray_g = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
+    sift = cv2.SIFT_create(nfeatures=4000)
+    k1, d1 = sift.detectAndCompute(gray_g, None)
+    k2, d2 = sift.detectAndCompute(gray_o, None)
+    meta = {"ok": False, "matches": 0, "inliers": 0}
+    if d1 is None or d2 is None or len(k1) < 8 or len(k2) < 8:
+        meta["reason"] = "few_features"
+        return resized, meta
+    matcher = cv2.BFMatcher(cv2.NORM_L2)
+    good = []
+    for pair in matcher.knnMatch(d1, d2, k=2):
+        if len(pair) < 2:
+            continue
+        m, n = pair
+        if m.distance < 0.75 * n.distance:
+            good.append(m)
+    meta["matches"] = len(good)
+    if len(good) < 12:
+        meta["reason"] = "few_matches"
+        return resized, meta
+    pts1 = np.float32([k1[m.queryIdx].pt for m in good])
+    pts2 = np.float32([k2[m.trainIdx].pt for m in good])
+    H, mask = cv2.findHomography(pts1, pts2, cv2.RANSAC, 3.0)
+    if H is None or mask is None:
+        meta["reason"] = "homography_failed"
+        return resized, meta
+    inliers = int(mask.sum())
+    meta["inliers"] = inliers
+    if inliers < 12:
+        meta["reason"] = "few_inliers"
+        return resized, meta
+    aligned = cv2.warpPerspective(resized, H, (ow, oh), flags=cv2.INTER_LINEAR)
+    meta.update({"ok": True, "reason": "registered", "H": H.tolist()})
+    return aligned, meta
+
+
+def stitch_generated_shadow(
+    orig: np.ndarray,
+    generated: np.ndarray,
+    paper_mask: np.ndarray,
+    *,
+    min_lift: float = 10.0,
+) -> tuple[np.ndarray, dict]:
+    """Replace original pixels where generated lighting lifted the left page.
+
+    The generated page is registered first. Only the right-hand page band
+    whose low-frequency lightness rose is blended in; the rest stays original.
+    """
+    aligned, reg = register_generated_page(orig, generated)
+    H, W = orig.shape[:2]
+    Lo = cv2.cvtColor(orig, cv2.COLOR_BGR2LAB)[:, :, 0].astype(np.float32)
+    Lg = cv2.cvtColor(aligned, cv2.COLOR_BGR2LAB)[:, :, 0].astype(np.float32)
+    lift = cv2.GaussianBlur(Lg, (0, 0), 18) - cv2.GaussianBlur(Lo, (0, 0), 18)
+    valid = aligned.sum(axis=2) > 12
+    ys, xs = np.where(paper_mask > 0)
+    if len(xs) < 100:
+        return orig.copy(), {"applied": False, "reason": "no_paper", "register": {k: reg[k] for k in reg if k != "H"}}
+    x0 = int(xs.min())
+    page = np.zeros((H, W), np.uint8)
+    page[:, max(0, x0) :] = 1
+    page[paper_mask == 0] = 0
+    paper = (Lo > 70) & (page > 0) & valid
+    changed = (lift >= float(min_lift)) & paper
+    col_frac = np.zeros(W, np.float32)
+    for x in range(W):
+        sel = paper[:, x]
+        if int(sel.sum()) < 40:
+            continue
+        col_frac[x] = float(changed[:, x].sum()) / float(sel.sum())
+    band = np.where(col_frac >= 0.18)[0]
+    region = np.zeros((H, W), np.uint8)
+    x_end = None
+    if len(band):
+        # Keep the left run that starts on the page, not isolated later columns.
+        run = [int(band[0])]
+        for x in band[1:]:
+            if int(x) <= run[-1] + 3:
+                run.append(int(x))
+            elif run[-1] - run[0] < 8:
+                run = [int(x)]
+            else:
+                break
+        x_end = int(run[-1])
+        region[:, max(0, x0) : x_end + 1] = 1
+        region[page == 0] = 0
+    region = cv2.morphologyEx(
+        region, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (21, 21))
+    )
+    soft = cv2.GaussianBlur(region.astype(np.float32), (0, 0), 12)
+    soft = np.clip(soft, 0, 1)
+    fade = np.clip((np.arange(W) - max(0, x0 - 2)) / 10.0, 0, 1).astype(np.float32)
+    soft *= fade[None, :]
+    soft[~valid] = 0
+    alpha = soft[..., None]
+    out = orig.astype(np.float32) * (1.0 - alpha) + aligned.astype(np.float32) * alpha
+    out = np.clip(out, 0, 255).astype(np.uint8)
+    meta = {
+        "applied": bool(len(band) and float((soft > 0.5).mean()) > 0.01),
+        "reason": "stitched" if len(band) else "no_lift_band",
+        "min_lift": float(min_lift),
+        "x_end": x_end,
+        "cover_frac": round(float((soft > 0.5).mean()), 4),
+        "register": {k: reg[k] for k in reg if k != "H"},
+        "registered": aligned,
+        "mask": soft,
+    }
+    return out, meta
+
+
+def flatten_gutter_shadow(
+    bgr: np.ndarray,
+    paper_mask: np.ndarray,
+    *,
+    min_delta: float = 14.0,
+    sigma_frac: float = 0.11,
+) -> tuple[np.ndarray, dict]:
+    """Lift harsh left-gutter / facing-page shadows inside the paper mask.
+
+    Log-domain illumination lift: keep high-frequency ink, raise only the
+    large-scale underexposure. Gated so well-lit pages are unchanged.
+    Intended right after Step 1.2 (needs the paper mask). Geometry locate
+    still prefers the original photo when flat would move the schematic ROI.
+    """
+    lab = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+    L = lab[:, :, 0]
+    H, W = L.shape
+    ys, xs = np.where(paper_mask > 0)
+    meta: dict = {
+        "applied": False,
+        "reason": "no_paper",
+        "method": "log_lift",
+        "min_delta": float(min_delta),
+        "sigma_frac": float(sigma_frac),
+    }
+    if len(xs) < 100:
+        return bgr, meta
+
+    x0, x1 = int(xs.min()), int(xs.max())
+    pw = max(1, x1 - x0 + 1)
+    # Upper–mid paper: avoid desk / bottom chrome when measuring the gutter.
+    y_lo = int(np.percentile(ys, 12))
+    y_hi = int(np.percentile(ys, 72))
+    left_sl = slice(x0, x0 + max(16, pw // 12))
+    mid_sl = slice(x0 + pw // 4, x0 + pw // 2)
+    left_pix = L[y_lo:y_hi, left_sl][paper_mask[y_lo:y_hi, left_sl] > 0]
+    mid_pix = L[y_lo:y_hi, mid_sl][paper_mask[y_lo:y_hi, mid_sl] > 0]
+    if len(left_pix) < 80 or len(mid_pix) < 80:
+        meta["reason"] = "sparse"
+        return bgr, meta
+
+    left_L = float(np.percentile(left_pix, 25))
+    ref_L = float(np.median(mid_pix))
+    delta = ref_L - left_L
+    meta.update(
+        {
+            "left_L": round(left_L, 1),
+            "ref_L": round(ref_L, 1),
+            "delta": round(delta, 1),
+        }
+    )
+    if delta < min_delta:
+        meta["reason"] = "delta_below_gate"
+        return bgr, meta
+
+    fill = float(np.median(L[paper_mask > 0]))
+    work = L.copy()
+    work[paper_mask == 0] = fill
+    log = np.log1p(work)
+    sigma = max(40.0, float(min(H, W) * sigma_frac))
+    low = cv2.GaussianBlur(log, (0, 0), sigmaX=sigma, sigmaY=sigma)
+    detail = log - low
+
+    mid_mask = np.zeros_like(paper_mask)
+    mid_mask[y_lo:y_hi, mid_sl] = paper_mask[y_lo:y_hi, mid_sl]
+    target_low = float(np.median(low[mid_mask > 0]))
+    lift = np.maximum(target_low - low, 0.0)
+    lift = cv2.GaussianBlur(lift, (0, 0), sigmaX=8, sigmaY=8)
+    lift_cap = max(0.05, float(np.log1p(ref_L) - np.log1p(max(left_L, 1.0))))
+    lift = np.clip(lift, 0.0, lift_cap)
+
+    out_L = np.expm1(detail + low + lift)
+    out_L = np.clip(out_L, 0, 255)
+    out_L[paper_mask == 0] = L[paper_mask == 0]
+    # Keep overall paper median (avoid global wash vs Fig 1.1).
+    t0 = float(np.median(L[paper_mask > 0]))
+    t1 = float(np.median(out_L[paper_mask > 0]))
+    if t1 > 1.0:
+        out_L[paper_mask > 0] = np.clip(out_L[paper_mask > 0] * (t0 / t1), 0, 255)
+
+    lab[:, :, 0] = out_L
+    out = cv2.cvtColor(lab.astype(np.uint8), cv2.COLOR_LAB2BGR)
+    meta.update(
+        {
+            "applied": True,
+            "reason": "gutter_shadow",
+            "sigma": round(sigma, 1),
+            "lift_cap": round(lift_cap, 3),
+            "lift_p95": round(float(np.percentile(lift[paper_mask > 0], 95)), 3),
+        }
+    )
+    return out, meta
 
 
 def _paper_stock_mask(
@@ -138,10 +472,23 @@ def _bot_before_gap(frac: np.ndarray, thr: float = 0.50, min_run: int = 6) -> in
     return _before_margin(frac, thr=0.55, min_run=4)
 
 
+def _paper_inset_xywh(paper_xywh: list[int], inset_frac: float = 0.02) -> list[int]:
+    """Tight inset of the paper bbox — fallback when map margins are unreliable."""
+    px, py, pw, ph = paper_xywh
+    ix = max(2, int(round(inset_frac * pw)))
+    iy = max(2, int(round(inset_frac * ph)))
+    return [px + ix, py + iy, max(1, pw - 2 * ix), max(1, ph - 2 * iy)]
+
+
 def detect_map_xywh_in_paper(
     bgr: np.ndarray, paper: np.ndarray, paper_xywh: list[int]
 ) -> tuple[list[int], dict]:
-    """Map art rectangle inside the paper (not the paper edge)."""
+    """Map art rectangle inside the paper (not the paper edge).
+
+    On multi-panel pages, stock margins trim parchment around the cmap.
+    On map-only START photos (Cases 26/27), stock is sparse and margins
+    collapse or clip to a strip — fall back to a paper inset.
+    """
     px, py, pw, ph = paper_xywh
     stock, mu = _paper_stock_mask(bgr, paper)
     # Search band: top ~72% of paper (cmap above schematic when both share a page).
@@ -173,22 +520,44 @@ def detect_map_xywh_in_paper(
     R = _before_margin(col_s, thr=0.62, min_run=6)
     T = _after_margin(row_s, thr=0.62, min_run=4)
     B = _bot_before_gap(row_s, thr=0.50, min_run=6)
-    if R <= L + 20 or B <= T + 20:
-        raise RuntimeError(
-            f"map borders collapsed inside paper: LTRB={[L, T, R, B]}"
-        )
 
-    pad = 4
-    box = [
-        int(x0 + L - pad),
-        int(y0 + T - pad),
-        int((R - L) + 2 * pad),
-        int((B - T) + 2 * pad),
-    ]
-    box[0] = max(px, box[0])
-    box[1] = max(py, box[1])
-    box[2] = min(px + pw, box[0] + box[2]) - box[0]
-    box[3] = min(py + ph, box[1] + box[3]) - box[1]
+    collapsed = R <= L + 20 or B <= T + 20
+    fallback_reason = None
+    if collapsed:
+        fallback_reason = f"margins_collapsed LTRB={[int(L), int(T), int(R), int(B)]}"
+    else:
+        pad = 4
+        box = [
+            int(x0 + L - pad),
+            int(y0 + T - pad),
+            int((R - L) + 2 * pad),
+            int((B - T) + 2 * pad),
+        ]
+        box[0] = max(px, box[0])
+        box[1] = max(py, box[1])
+        box[2] = min(px + pw, box[0] + box[2]) - box[0]
+        box[3] = min(py + ph, box[1] + box[3]) - box[1]
+        # Reject strip/partial crops that miss most of the paper
+        # (common on map-only photos with mid-page blank gaps).
+        if box[3] < 0.35 * ph or (box[2] * box[3]) < 0.25 * (pw * ph):
+            fallback_reason = (
+                f"crop_too_small xywh={box} vs paper={paper_xywh}"
+            )
+
+    if fallback_reason:
+        box = _paper_inset_xywh(paper_xywh)
+        off = 1.0 - float(
+            (paper[box[1] : box[1] + box[3], box[0] : box[0] + box[2]] > 0).mean()
+        )
+        meta = {
+            "method": "paper_inset_fallback",
+            "fallback_reason": fallback_reason,
+            "stock_mu_lab": [round(float(v), 2) for v in mu],
+            "local_LTRB": [int(L), int(T), int(R), int(B)],
+            "cmap_xywh": box,
+            "off_paper_frac": round(off, 4),
+        }
+        return box, meta
 
     # Must lie on paper.
     off = 1.0 - float(
