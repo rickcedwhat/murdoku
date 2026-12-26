@@ -12,6 +12,7 @@ import './scanner.css';
 type Page = 'board' | 'people' | 'clues';
 const titles = { board: 'Board', people: 'People', clues: 'Extra clues' };
 const cameraKey = 'murdoku.scanner.camera';
+const modeKey = 'murdoku.scanner.mode';
 const macDesktop = navigator.platform.startsWith('Mac') && !navigator.maxTouchPoints;
 
 function requestCamera(id?: string) {
@@ -438,6 +439,19 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
   const [people, setPeople] = useState<Blob>();
   const [clues, setClues] = useState<Blob>();
   const [title, setTitle] = useState('');
+  const [hasAgent, setHasAgent] = useState<boolean>();
+  const [preferManual, setPreferManual] = useState(() => {
+    try { return localStorage.getItem(modeKey) === 'manual'; } catch { return false; }
+  });
+  const manual = !hasAgent || preferManual;
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/authoring-api/health', { signal: controller.signal })
+      .then(response => response.json())
+      .then(data => setHasAgent(data.hasAgent))
+      .catch(() => { /* A missing or old server cannot guarantee manual mode. */ });
+    return () => controller.abort();
+  }, [people]);
 
   function begin(kind: Page) {
     setPage({ kind, sound: startScanAudio() });
@@ -462,6 +476,7 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
     if (!board || !people) return;
     const body = new FormData();
     body.set('source', 'camera');
+    body.set('mode', manual ? 'manual' : 'auto');
     body.set('board', board.blob, 'board.jpg');
     body.set('people', people, 'people.jpg');
     if (clues) body.set('clues', clues, 'clues.jpg');
@@ -482,7 +497,7 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
       <button type="button" className="primary-button" onClick={() => begin('board')}>Start camera</button>
       <SoundTest/>
     </div>
-    <small>Frames are checked locally. Only the selected pages are saved when you create the case.</small>
+    <small>Frames are checked locally. After scanning, you can use your own AI chat with a prompt and one image.</small>
   </div>;
 
   return <div className="scan-review">
@@ -498,9 +513,25 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
       <SoundTest/>
       {!people && <button autoFocus type="button" className="primary-button" onClick={() => begin('people')}>Scan people page</button>}
     </div>
+    {people && <div className="scan-mode">
+      <div className="scan-row">
+        <strong>Identify objects and clues</strong>
+        <select aria-label="AI mode" value={manual ? 'manual' : 'auto'} disabled={!hasAgent}
+          onChange={event => {
+            setPreferManual(event.target.value === 'manual');
+            try { localStorage.setItem(modeKey, event.target.value); } catch { /* This scan only. */ }
+          }}>
+          <option value="manual">Manual AI · Copy and paste</option>
+          <option value="auto">Automatic · Local agent</option>
+        </select>
+      </div>
+      <small>{hasAgent === undefined ? 'Reconnect or restart the local authoring service to choose an AI mode.'
+        : manual ? 'Copy a prompt and one image into your preferred AI chat. Nothing is sent automatically.'
+        : 'The installed agent may send your selected pages to its AI provider.'}</small>
+    </div>}
     {people && <div className="scan-row">
       <input aria-label="Case title" placeholder="Optional case title" value={title} onChange={event => setTitle(event.target.value)}/>
-      <button className="primary-button" type="button" disabled={busy} onClick={submit}>{busy ? 'Creating…' : 'Create case'}</button>
+      <button className="primary-button" type="button" disabled={busy || hasAgent === undefined} onClick={submit}>{busy ? 'Creating…' : 'Create case'}</button>
     </div>}
   </div>;
 }

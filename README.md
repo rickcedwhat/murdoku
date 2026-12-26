@@ -41,6 +41,14 @@ Yellow outlines mean both panels were found but a quality check failed. Green me
 
 The browser sends camera frames to the local OpenCV server for temporary analysis. Previewing a scan does not create a run or start an agent. Live capture currently expects two complete rectangular grids. Test the detector with `python3 -B async-pipeline/tools/test_board_geometry.py` in the Python environment with OpenCV and NumPy.
 
+### Manual AI
+
+Use an image-capable chat with the local scanner. This mode requires no AI key, agent installation or hosted backend. After capturing the pages, choose **Manual AI** before **Create case**. This mode is selected automatically when the scanner finds no local agent.
+
+1. Check **Preview image** for any private details. Choose **Copy prompt** and paste into your chat. Choose **Copy image** and paste into the same message. Use **Save image** to attach the picture if clipboard access is unavailable.
+2. Paste the complete reply into Murdoku and choose **Review case**. The scanner checks the response, crops portraits from the local people page when coordinates are provided, and runs the solver locally.
+3. Check the map and clues. Use **Prepare correction** to ask the same chat for a revised reply, or **Add to library** to save the case. Only share pages you are comfortable sending to the chat provider.
+
 ## Current features
 
 - Draw an irregular grid, tap or drag to paint rooms, and place default or custom object types.

@@ -1180,6 +1180,28 @@ def apply_rooms_lock(case_id: str) -> dict:
 
 def _save_rooms(case_id: str, rooms_spec: list, source: str) -> dict:
     folder = case_dir(case_id)
+    geometry = store_room_geometry(case_id, rooms_spec, source)
+    named_rooms = geometry["rooms"]
+    # Show the boundaries while the local agent works on identification.
+    provisional = {
+        "title": read_json(folder / "status.json", {}).get("title") or "Untitled case",
+        "room_labels": [{"name": r["name"], "cells": r["cells"]} for r in named_rooms],
+        "objects": [], "doors_exist": False, "windows_exist": False,
+        "doors": [], "windows": [], "suspects": [], "caseClues": [],
+    }
+    write_json(folder / "rooms_lock_applied.json", provisional)
+    puzzle = attach_assets(to_companion(case_id, geometry, provisional), folder)
+    write_json(folder / "puzzle.json", puzzle)
+    write_agent_packet(case_id, locked_rooms=named_rooms)
+    return update_status(
+        case_id, status="needs_agent", stage="identify", puzzleReady=True,
+        message="Room boundaries locked. Waiting for identification of objects and clues.",
+        title=puzzle.get("title"),
+    )
+
+
+def store_room_geometry(case_id: str, rooms_spec: list, source: str) -> dict:
+    folder = case_dir(case_id)
     geometry = read_json(folder / "geometry.json", {})
     rows = int(geometry.get("rows") or 0)
     cols = int(geometry.get("cols") or 0)
@@ -1250,31 +1272,7 @@ def _save_rooms(case_id: str, rooms_spec: list, source: str) -> dict:
         "rooms_source": source,
     }
     write_json(folder / "geometry.json", geometry)
-    # Provisional puzzle so the desk shows colored rooms immediately.
-    # Do not write agent_result.json here — that file means identification is done.
-    provisional = {
-        "title": read_json(folder / "status.json", {}).get("title") or "Untitled case",
-        "room_labels": [{"name": r["name"], "cells": r["cells"]} for r in named_rooms],
-        "objects": [],
-        "doors_exist": False,
-        "windows_exist": False,
-        "doors": [],
-        "windows": [],
-        "suspects": [],
-        "caseClues": [],
-    }
-    write_json(folder / "rooms_lock_applied.json", provisional)
-    puzzle = attach_assets(to_companion(case_id, geometry, provisional), folder)
-    write_json(folder / "puzzle.json", puzzle)
-    write_agent_packet(case_id, locked_rooms=named_rooms)
-    return update_status(
-        case_id,
-        status="needs_agent",
-        message="Room boundaries locked. Waiting for identification of objects and clues.",
-        puzzleReady=True,
-        stage="identify",
-        title=puzzle.get("title"),
-    )
+    return geometry
 
 
 def puzzle_digest(puzzle: dict) -> str:
@@ -1311,9 +1309,14 @@ def apply_agent_result(case_id: str) -> dict:
         geometry["rooms"] = rooms.get("rooms") or geometry.get("rooms")
         geometry["room_sizes"] = rooms.get("room_sizes") or geometry.get("room_sizes")
         write_json(folder / "geometry.json", geometry)
-    puzzle = attach_assets(to_companion(case_id, geometry, agent), folder)
-    write_json(folder / "puzzle.json", puzzle)
+    return finish_identification(case_id, to_companion(case_id, geometry, agent))
+
+
+def finish_identification(case_id: str, puzzle: dict) -> dict:
+    folder = case_dir(case_id)
+    puzzle = attach_assets(puzzle, folder)
     run_step5(folder, puzzle)
+    write_json(folder / "puzzle.json", puzzle)
     status = read_json(folder / "status.json", {})
     return update_status(
         case_id,
@@ -1500,6 +1503,7 @@ def create_case(
     people_name: str,
     prep: dict | None = None,
     camera: bool = False,
+    manual: bool = False,
 ) -> str:
     case_id = uuid.uuid4().hex[:12]
     folder = case_dir(case_id)
@@ -1532,6 +1536,7 @@ def create_case(
             "puzzleReady": False,
             "accepted": False,
             "camera": camera,
+            "manual": manual,
             "prepReady": prep_ready or camera,
             "boardName": board_name,
             "peopleName": people_name,
@@ -1542,9 +1547,16 @@ def create_case(
     return case_id
 
 
+def manual_mode(status: dict) -> bool:
+    # Includes camera runs left waiting by an older server with no CLI.
+    return bool(status.get("camera") and (status.get("manual") or status.get("harness") == "none"))
+
+
 def queue_review(case_id: str, note: str, cell: str | None) -> dict:
     folder = case_dir(case_id)
     status = read_json(folder / "status.json", {})
+    if manual_mode(status) and status.get("status") != "review":
+        raise ValueError("Wait for the preview before requesting a correction.")
     review = {"note": note.strip(), "cell": cell, "at": now(), "revision": int(status.get("revision") or 1)}
     reviews = list(status.get("reviews") or [])
     reviews.append(review)
@@ -1566,6 +1578,9 @@ def queue_review(case_id: str, note: str, cell: str | None) -> dict:
 
 def accept_case(case_id: str) -> dict:
     folder = case_dir(case_id)
+    status = read_json(folder / "status.json", {})
+    if manual_mode(status) and status.get("status") != "review":
+        raise ValueError("Apply the AI reply before adding this case.")
     puzzle = read_json(folder / "puzzle.json")
     if not puzzle:
         raise RuntimeError("This case has no preview yet.")
@@ -1656,10 +1671,10 @@ def public_case(case_id: str) -> dict:
     puzzle = read_json(folder / "puzzle.json")
     if puzzle:
         puzzle = attach_assets(puzzle, folder)
-        write_json(folder / "puzzle.json", puzzle)
     geometry = read_json(folder / "geometry.json", {})
     return {
         **status,
+        "manual": manual_mode(status),
         "puzzle": puzzle,
         "solveStatus": step5_for(folder, puzzle).get("status") if puzzle else None,
         "geometry": {"rows": geometry.get("rows"), "cols": geometry.get("cols"), "room_sizes": geometry.get("room_sizes")},

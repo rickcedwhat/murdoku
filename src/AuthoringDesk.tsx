@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { CaseScanner } from './CaseScanner';
+import { ManualAi } from './ManualAi';
 import type { AcceptedCase } from './answerCheck';
 import { BoardCropTool, type BoardPrep } from './BoardCropTool';
 import { CaseMap, DIAGRAM_ROOM_COLORS } from './CaseMap';
@@ -50,6 +51,7 @@ type CaseStatus = {
   prep?: BoardPrep | null;
   prepReady?: boolean;
   camera?: boolean;
+  manual?: boolean;
 };
 
 const WORKING = new Set(['queued', 'running']);
@@ -77,6 +79,7 @@ function statusLabel(status: string): string {
 }
 
 function progressHeading(active: CaseStatus): string {
+  if (active.manual && WAITING.has(active.status)) return 'Manual AI';
   if (active.status === 'running' || active.status === 'queued') return 'Pipeline running';
   if ((active.status === 'needs_agent' || active.status === 'fixing') && active.stage === 'thr') return 'Waiting for wall cutoff';
   if ((active.status === 'needs_agent' || active.status === 'fixing') && active.stage === 'rooms') return 'Waiting for room boundaries';
@@ -88,6 +91,9 @@ function progressHeading(active: CaseStatus): string {
 }
 
 function progressMessage(active: CaseStatus): string {
+  if (active.manual && WAITING.has(active.status)) return active.stage === 'rooms'
+    ? 'The prompt includes uncertain room edges. Your chat can check them while reading the clues.'
+    : 'The grid is measured. Bring back the reply to preview the map and check the puzzle.';
   if (active.solveStatus && (active.status === 'review' || active.status === 'accepted')) {
     return {
       unique: 'One solution verified. Answer checking is available in play.',
@@ -132,7 +138,6 @@ function progressSteps(active: CaseStatus) {
   const pickingThr = waitingThr || (active.status === 'running' && stage === 'walls');
   const labeling = active.status === 'running' && stage === 'label';
   const lockingRooms = waitingRooms;
-  const identified = Boolean(active.puzzleReady) && (stage === 'review' || stage === 'accepted' || stage === 'identify' && Boolean(active.puzzle));
   const reviewing = active.status === 'review' || active.status === 'accepted';
   const identifying = (active.status === 'needs_agent' || active.status === 'fixing') && stage === 'identify';
   return [
@@ -141,7 +146,7 @@ function progressSteps(active: CaseStatus) {
     ...(active.camera ? [] : [{ id: 'thr', label: 'Pick wall cutoff', done: afterThr || afterRooms || reviewing, current: pickingThr }]),
     { id: 'label', label: 'Label the map and diagram', done: labeled || afterRooms || reviewing, current: labeling },
     { id: 'rooms', label: 'Lock room boundaries', done: afterRooms || reviewing, current: lockingRooms },
-    { id: 'identify', label: 'Identify objects and clues', done: reviewing || identified, current: identifying },
+    { id: 'identify', label: 'Identify objects and clues', done: reviewing, current: identifying },
     { id: 'review', label: 'Ready to review', done: reviewing, current: active.status === 'review' },
   ];
 }
@@ -276,6 +281,8 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
     setLightbox({ src, alt, caption });
   }
 
+  const ScanDetails = active?.manual ? 'details' : 'div';
+
   useEffect(() => {
     if (!activeId || !active || active.status !== 'error') {
       setRetryPreview(null);
@@ -287,15 +294,15 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
   }, [activeId, active?.id, active?.status, active?.updatedAt]);
 
   const puzzle = useMemo(() => {
-    if (!active?.puzzle) return null;
+    if (!active?.puzzle || (active.manual && WAITING.has(active.status))) return null;
     try { return parsePuzzle(active.puzzle); } catch { return null; }
-  }, [active?.puzzle]);
+  }, [active?.puzzle, active?.manual, active?.status]);
 
   function selectCase(id: string | null) {
     setActiveId(id);
     setSelectedCells([]);
     setNote('');
-    if (!id) setActive(null);
+    setActive(null);
     rememberPlace(id);
   }
 
@@ -418,7 +425,7 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
       selectCase(created.id);
       setActive(created);
       await refreshList();
-      setNotice('Scan saved. Identification will continue in the background.');
+      if (!created.manual) setNotice('Scan saved. Identification will continue in the background.');
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not start this case.');
     } finally {
@@ -448,6 +455,19 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
     }
   }
 
+  async function applyReply(reply: string) {
+    setBusy(true);
+    try {
+      const updated = await readJson(await fetch(`${API}/cases/${activeId}/manual`, {
+        method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: reply,
+      }));
+      setActive(updated);
+      setNotice('');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function sendReview() {
     if (!activeId) return;
     if (!note.trim() && selectedCells.length === 0) {
@@ -468,7 +488,8 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
       setActive(payload);
       setNote('');
       setSelectedCells([]);
-      setNotice('Correction sent to the local agent.');
+      setNotice(payload.manual ? 'Copy the updated prompt into the same chat.' : 'Correction sent to the local agent.');
+      if (payload.manual) document.querySelector('.authoring-preview')?.scrollIntoView();
     } catch (error) {
       setNotice(error instanceof Error ? error.message : 'Could not send that correction.');
     } finally {
@@ -589,9 +610,11 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
                 ))}
               </ol>
             </div>
+            {active.manual && WAITING.has(active.status) && <ManualAi key={active.id + '-' + active.revision}
+              base={`${API}/cases/${active.id}`} busy={busy} onApply={applyReply} onPreview={openImage}/>}
             <div className="authoring-actions">
               {(active.status === 'queued' || active.status === 'running') && <button type="button" disabled={busy} onClick={() => { void runAction('cancel', 'Run cancelled.'); }}>Stop this run</button>}
-              {(WAITING.has(active.status) || active.status === 'error' || active.status === 'cancelled') && <button type="button" className="primary-button" disabled={busy} onClick={() => { void runAction('retry', active.stage === 'thr' ? 'Wall cutoff retry started.' : active.stage === 'rooms' ? 'Room boundary retry started.' : active.status === 'needs_agent' || active.status === 'fixing' ? 'Identification retry started.' : 'Pipeline retry started.'); }}>{active.stage === 'thr' ? 'Retry wall cutoff' : active.stage === 'rooms' ? 'Retry room boundaries' : WAITING.has(active.status) ? 'Retry identification' : 'Retry pipeline'}</button>}
+              {((!active.manual && WAITING.has(active.status)) || active.status === 'error' || active.status === 'cancelled') && <button type="button" className="primary-button" disabled={busy} onClick={() => { void runAction('retry', active.stage === 'thr' ? 'Wall cutoff retry started.' : active.stage === 'rooms' ? 'Room boundary retry started.' : active.status === 'needs_agent' || active.status === 'fixing' ? 'Identification retry started.' : 'Pipeline retry started.'); }}>{active.stage === 'thr' ? 'Retry wall cutoff' : active.stage === 'rooms' ? 'Retry room boundaries' : WAITING.has(active.status) ? 'Retry identification' : 'Retry pipeline'}</button>}
               {active.status !== 'accepted' && (active.status === 'queued' || active.status === 'running' || WAITING.has(active.status) || active.status === 'error' || active.status === 'cancelled' || active.status === 'review') && <button type="button" disabled={busy} onClick={() => { void removeCase(active.id); }}>Remove run</button>}
             </div>
             {active.status === 'error' && !active.camera && <>
@@ -634,6 +657,8 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
                 />
               )}
             </div>}
+            <ScanDetails className="scan-details" key={active.id}>
+            {active.manual && <summary>Original pages and room boundaries</summary>}
             {(active.stage === 'rooms' || active.artifacts?.rooms) && <div className="authoring-thr">
               <div className="panel-heading">
                 <div>
@@ -656,6 +681,7 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
               {active.artifacts?.diagram && !(active.stage === 'rooms' || active.artifacts?.rooms) && <ZoomFigure src={`${API}/cases/${active.id}/image/diagram_labeled.jpg?t=${active.updatedAt ?? ''}`} alt="Labeled diagram" caption="Labeled diagram" onOpen={openImage} />}
             </div>
             {puzzle && active.artifacts?.diagram && <DiagramRooms puzzle={puzzle as Puzzle} src={`${API}/cases/${active.id}/image/${active.diagramLayout?.image || 'diagram_labeled.jpg'}?t=${active.updatedAt ?? ''}`} layout={active.diagramLayout} />}
+            </ScanDetails>
             {puzzle ? <CaseMap puzzle={puzzle as Puzzle} selectedCells={selectedCells} onCell={pickCell} /> : <p className="hint">{active.status === 'running' || active.status === 'queued' ? 'The labeled map appears here as soon as measuring finishes.' : WAITING.has(active.status) ? 'The illustrated map appears when identification finishes.' : 'No illustrated map is ready for this run.'}</p>}
             {puzzle && <div className="authoring-assets" aria-label="Saved object assets">
               {puzzle.objectKinds.flatMap((kind) => {
@@ -667,17 +693,19 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
               <p>{playAreas(puzzle).length} areas · {puzzle.objects.length} objects · {puzzle.suspects.length} people</p>
               <ul>{puzzle.suspects.map((person) => (
                 <li key={person.id}>
-                  {person.portrait && <img src={person.portrait} alt="" width={32} height={32} />}
+                  {person.portrait && <img alt="" width={32} height={32}
+                    src={active.manual && person.portrait.startsWith(`/people/${active.id}/`)
+                      ? `${API}/cases/${active.id}/image/${person.portrait.split('/').pop()}` : person.portrait} />}
                   <span><strong>{person.name}{person.isVictim ? ' · Victim' : ''}</strong> {person.clue}</span>
                 </li>
               ))}</ul>
               {puzzle.caseClues.filter(Boolean).map((clue) => <p className="clue" key={clue}>{clue}</p>)}
             </div>}
-            {active.puzzleReady && active.status !== 'accepted' && <div className="authoring-review">
+            {active.puzzleReady && active.status !== 'accepted' && (!active.manual || active.status === 'review') && <div className="authoring-review">
               <label>What looks wrong?<textarea rows={3} value={note} onChange={(event) => setNote(event.target.value)} onFocus={appendSelectedCellsToNote} placeholder="Select cells on the map, then click here — active cells are appended. Shift-click adds more cells." /></label>
               {selectedCells.length > 0 && <p className="hint">Selected {selectedCells.join(' · ')} · focus the comment to append</p>}
               <div className="secondary-actions">
-                <button type="button" className="primary-button" disabled={busy || active.status === 'needs_agent'} onClick={() => { void sendReview(); }}>Send correction</button>
+                <button type="button" className="primary-button" disabled={busy || active.status === 'needs_agent'} onClick={() => { void sendReview(); }}>{active.manual ? 'Prepare correction' : 'Send correction'}</button>
                 <button type="button" className="primary-button" disabled={busy || !puzzle} onClick={() => { void acceptCase(); }}>Add to library</button>
               </div>
             </div>}

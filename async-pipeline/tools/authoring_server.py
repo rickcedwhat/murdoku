@@ -15,12 +15,14 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from authoring_agent import try_harness  # noqa: E402
+from authoring_agent import harness_command, try_harness  # noqa: E402
+import manual_ai  # noqa: E402
 import board_geometry  # noqa: E402
 import people_capture  # noqa: E402
 from object_assets import catalog_public, seed_catalog  # noqa: E402
 from authoring_pipeline import (  # noqa: E402
     LIBRARY,
+    ROOT,
     RUNS,
     accept_case,
     apply_agent_result,
@@ -29,6 +31,7 @@ from authoring_pipeline import (  # noqa: E402
     create_case,
     library_cases,
     list_cases,
+    manual_mode,
     process_case,
     public_case,
     queue_review,
@@ -112,6 +115,8 @@ def watch_agent_results() -> None:
             if RUNS.exists():
                 for folder in RUNS.iterdir():
                     status = read_json(folder / "status.json", {})
+                    if manual_mode(status):
+                        continue
                     if status.get("status") not in {"needs_agent", "fixing", "running"}:
                         continue
                     thr_choice = folder / "thr_choice.json"
@@ -212,7 +217,7 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/health":
-                self._json(200, {"ok": True})
+                self._json(200, {"ok": True, "hasAgent": bool(harness_command())})
                 return
             if path == "/cases":
                 self._json(200, {"cases": list_cases()})
@@ -224,26 +229,38 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, catalog_public())
                 return
             if path == "/pending":
-                self._json(200, {"cases": [item for item in list_cases() if item.get("status") == "needs_agent"]})
+                self._json(200, {"cases": [item for item in list_cases()
+                                          if item.get("status") == "needs_agent" and not manual_mode(item)]})
                 return
             match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)", path)
             if match:
                 self._json(200, public_case(match.group(1)))
                 return
+            match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)/manual", path)
+            if match:
+                self._json(200, {"prompt": manual_ai.prompt(match.group(1))})
+                return
             match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)/image/([A-Za-z0-9_.-]+)", path)
             if match:
                 case_id, name = match.group(1), match.group(2)
-                if not allowed_image(name):
+                if name == "manual.jpg":
+                    data = manual_ai.reference(case_id)
+                elif re.fullmatch(r"r\d+-\d+\.jpg", name):
+                    # Vite may not have indexed a just-created public portrait yet.
+                    data = (ROOT / "public" / "people" / case_id / name).read_bytes()
+                elif not allowed_image(name):
                     self._json(404, {"error": "unknown image"})
                     return
-                file_path = case_dir(case_id) / name
-                if not file_path.exists():
-                    self._json(404, {"error": "image not ready"})
-                    return
-                data = file_path.read_bytes()
+                else:
+                    file_path = case_dir(case_id) / name
+                    if not file_path.exists():
+                        self._json(404, {"error": "image not ready"})
+                        return
+                    data = file_path.read_bytes()
                 self.send_response(200)
                 self._cors()
                 self.send_header("Content-Type", mimetypes.guess_type(name)[0] or "image/jpeg")
+                self.send_header("Cache-Control", "no-store")
                 self.send_header("Content-Length", str(len(data)))
                 self.end_headers()
                 self.wfile.write(data)
@@ -251,6 +268,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(404, {"error": "not found"})
         except FileNotFoundError:
             self._json(404, {"error": "case not found"})
+        except ValueError as exc:
+            self._json(400, {"error": str(exc)})
         except Exception as exc:
             self._json(500, {"error": str(exc)})
 
@@ -300,9 +319,19 @@ class Handler(BaseHTTPRequestHandler):
                     fields.get("people", {}).get("filename") or "people.jpg",
                     prep=prep,
                     camera=camera,
+                    manual=camera and (fields.get("mode", {}).get("data") == b"manual" or not harness_command()),
                 )
                 threading.Thread(target=process_case, args=(case_id, scan), daemon=True).start()
                 self._json(201, public_case(case_id))
+                return
+            match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)/manual", path)
+            if match:
+                if not 0 < int(self.headers.get("Content-Length") or 0) <= 256 * 1024:
+                    self._json(413, {"error": "Paste a text reply of up to 256 KB."})
+                    return
+                case_id = match.group(1)
+                manual_ai.apply_reply(case_id, self._read().decode("utf-8"))
+                self._json(200, public_case(case_id))
                 return
             match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)/prep", path)
             if match:
@@ -337,7 +366,8 @@ class Handler(BaseHTTPRequestHandler):
                 if not note and cell:
                     note = f"Check cell {cell}."
                 status = queue_review(match.group(1), note, cell if isinstance(cell, str) else None)
-                threading.Thread(target=try_harness, args=(match.group(1),), daemon=True).start()
+                if not manual_mode(status):
+                    threading.Thread(target=try_harness, args=(match.group(1),), daemon=True).start()
                 self._json(200, {**public_case(match.group(1)), **status})
                 return
             match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)/accept", path)

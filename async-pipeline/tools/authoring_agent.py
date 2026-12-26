@@ -18,6 +18,7 @@ from authoring_pipeline import (  # noqa: E402
     apply_rooms_lock,
     apply_thr_choice,
     case_dir,
+    manual_mode,
     read_json,
     update_status,
 )
@@ -60,10 +61,15 @@ def expected_result(case_id: str) -> Path:
 
 
 def try_harness(case_id: str) -> bool:
-    command = harness_command()
     folder = case_dir(case_id)
     status = read_json(folder / "status.json", {})
     stage = status.get("stage") or "identify"
+    if status.get("manual"):
+        return False
+    command = harness_command()
+    if status.get("camera") and (command is None or manual_mode(status)):
+        update_status(case_id, manual=True, harness="none", message="Ready for a reply from your AI chat.")
+        return False
     if command is None:
         if stage == "thr":
             update_status(
@@ -117,7 +123,7 @@ def pending_jobs() -> list[dict]:
     jobs = []
     for folder in RUNS.iterdir():
         status = read_json(folder / "status.json", {})
-        if status.get("status") == "needs_agent":
+        if status.get("status") == "needs_agent" and not manual_mode(status):
             jobs.append(status)
     return jobs
 
