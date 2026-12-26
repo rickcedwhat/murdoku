@@ -76,7 +76,8 @@ Use an image-capable chat with the local scanner. This mode requires no AI key, 
 - Select a row, column or area, then type an initial or click a letter to add that guess across the selection. Shift-click a second number on the same axis for a range. Both uppercase and lowercase pencil here. Undo reverses the whole pass.
 - Existing guesses and circles stay in place. Bulk penciling skips Xs, blocked cells, Only marks and confirmed placements. Click a cell to edit it individually, or press Escape to clear the highlight. Click a portrait to highlight that person's marks.
 - Pirate maps distinguish each deck from open Water. Select **At sea** to highlight both or **On land** for the rest. For a Ghost Frigate, choose the top left cell of its deck. Use × to cross out a position and ↶ to restore it. You can still try a crossed-out position.
-- See basic conflicts for confirmed placements.
+- In **Clues**, expand **Placement check** under a person or a numbered case clue below the text box. Choose one interpretation and confirm it to enable it in **Checks**. Leave ambiguous clues as **Text only**. Editing the text clears its check, and changing a check requires confirmation again.
+- Rows count from the top and columns from the left, starting at 1. Alone means no one else shares that play area. Exact empty row, column and area counts are checked when all people are placed. Checks use confirmed placements and ignore pencil marks.
 - Save a checkpoint, create multiple named hypotheses from it, and switch between their separate deduction states. Each branch has undo/redo; a hypothesis can be applied to Main or discarded. Reset notes is undoable.
 - Autosave the case and deduction marks in this browser.
 - Digitize a case from the camera, preview the illustrated map, and correct it with the local agent.
