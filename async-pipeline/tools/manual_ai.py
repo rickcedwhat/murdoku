@@ -16,18 +16,18 @@ from solve.areas import play_areas
 _apply_lock = Lock()
 
 
-def waiting(case_id):
+def waiting(case_id, automatic=False):
     status = read_json(case_dir(case_id) / "status.json")
     if not status:
         raise FileNotFoundError(case_id)
-    if (not pipeline.manual_mode(status) or status["status"] != "needs_agent"
+    if (pipeline.manual_mode(status) == automatic or status["status"] != "needs_agent"
             or status["stage"] not in ("rooms", "identify")):
         raise ValueError("This scan is not waiting for a manual AI reply.")
     return f"{case_id}-{status['revision']}"
 
 
-def prompt(case_id):
-    request = waiting(case_id)
+def prompt(case_id, *, automatic=False):
+    request = waiting(case_id, automatic)
     folder = case_dir(case_id)
     geometry = read_json(folder / "geometry.json")
     rooms = [room["cells"] for room in geometry["rooms"]]
@@ -57,9 +57,9 @@ Use [] for absent lists. Examples show formats only. Never include file paths or
     return text
 
 
-def reference(case_id):
+def reference(case_id, *, automatic=False):
     """Re-encode only the selected photos, with no file metadata or machine paths."""
-    waiting(case_id)
+    waiting(case_id, automatic)
     folder = case_dir(case_id)
     geometry = read_json(folder / "geometry.json")
 
@@ -248,9 +248,9 @@ def crop_portraits(folder, suspects, revision):
         person["portrait"] = f"/people/{folder.name}/{filename}"
 
 
-def apply_reply(case_id, reply):
+def apply_reply(case_id, reply, *, automatic=False):
     with _apply_lock:
-        request = waiting(case_id)
+        request = waiting(case_id, automatic)
         folder = case_dir(case_id)
         geometry = read_json(folder / "geometry.json")
         result = parse_reply(reply, request, geometry)
@@ -267,6 +267,6 @@ def apply_reply(case_id, reply):
         for suspect, source in zip(puzzle["suspects"], result["suspects"]):
             if "portrait" in source:
                 suspect["portrait"] = source["portrait"]
-        pipeline.store_room_geometry(case_id, result["room_labels"], "manual")
+        pipeline.store_room_geometry(case_id, result["room_labels"], "agent" if automatic else "manual")
         write_json(folder / "manual_result.json", result)
         return pipeline.finish_identification(case_id, puzzle)

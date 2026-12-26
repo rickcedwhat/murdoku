@@ -48,6 +48,67 @@ class ManualAiTest(unittest.TestCase):
             "caseClues": ["There is 1 outlaw.", "The outlaw was a man."],
         }
 
+    def stub(self, program):
+        import os
+        import sys
+        cli = self.folder / "codex"
+        cli.write_text(f"#!{sys.executable}\nimport sys, pathlib, time\n" + program)
+        cli.chmod(0o700)
+        env = patch.dict(os.environ, PATH=str(self.folder) + os.pathsep + os.environ["PATH"],
+                         MURDOKU_AGENT_TIMEOUT="1", MURDOKU_AGENT_CMD="")
+        env.start()
+        self.addCleanup(env.stop)
+        pipeline.update_status(self.case, manual=False, agent="codex", harness=None)
+
+    def test_read_only_scan(self):
+        self.stub(f"""
+args = sys.argv
+assert args[1] == 'exec' and args[args.index('--sandbox')+1] == 'read-only'
+assert '--ephemeral' in args and args[-1] == '-'
+assert {self.reply["request"]!r} in sys.stdin.read()
+assert pathlib.Path(args[args.index('--image')+1]).read_bytes().startswith(bytes([255,216]))
+assert not pathlib.Path('board.jpg').exists()
+pathlib.Path(args[args.index('--output-last-message')+1]).write_text({json.dumps(self.reply)!r})
+""")
+        self.assertTrue(authoring_agent.try_harness(self.case))
+        status = pipeline.public_case(self.case)
+        self.assertEqual(status["status"], "review")
+        self.assertFalse(status["manual"])
+        self.assertEqual(status["solveStatus"], "unique")
+
+    def test_fallback_reuses_pages(self):
+        for program, message in [
+            ("sys.stderr.write('not logged in SECRET'); sys.exit(1)", "Sign in"),
+            ("sys.stderr.write('quota exceeded SECRET'); sys.exit(1)", "usage limit"),
+            ("print('SECRET'); sys.exit(2)", "exited"),
+            ("time.sleep(10)", "timed out"),
+            ("pass", "incomplete"),
+            ("pathlib.Path('reply.txt').write_text('{}')", "incomplete"),
+        ]:
+            with self.subTest(program=program):
+                self.stub(program)
+                self.assertFalse(authoring_agent.try_harness(self.case))
+                status = pipeline.public_case(self.case)
+                self.assertTrue(status["manual"])
+                self.assertIn(message, status["message"])
+                self.assertNotIn("SECRET", json.dumps(status))
+                self.assertTrue(manual_ai.reference(self.case))
+        manual_ai.apply_reply(self.case, json.dumps(self.reply))
+        self.assertEqual(pipeline.public_case(self.case)["status"], "review")
+
+    def test_override_and_missing_selection(self):
+        command = """cat > prompt.txt && echo '{"rooms":[{"name":"Room"}]}' > "$MURDOKU_JOB/rooms_lock.json" """
+        (self.folder / "agent_prompt.md").write_text("Choose rooms")
+        with patch.dict("os.environ", MURDOKU_AGENT_CMD=command):
+            self.assertEqual(authoring_agent.available_agents()[0], "custom")
+            pipeline.update_status(self.case, manual=False, agent="missing")
+            self.assertFalse(authoring_agent.try_harness(self.case))
+            self.assertFalse((self.folder / "prompt.txt").exists())
+            pipeline.update_status(self.case, manual=False, agent="custom", harness=None)
+            self.assertTrue(authoring_agent.try_harness(self.case))
+            self.assertIn("Choose rooms", (self.folder / "prompt.txt").read_text())
+            self.assertNotIn(command, (self.folder / "status.json").read_text())
+
     def test_single_reply_through_correction_and_library(self):
         request = manual_ai.prompt(self.case)
         self.assertIn(self.reply["request"], request)

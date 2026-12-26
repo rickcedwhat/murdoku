@@ -439,16 +439,18 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
   const [people, setPeople] = useState<Blob>();
   const [clues, setClues] = useState<Blob>();
   const [title, setTitle] = useState('');
-  const [hasAgent, setHasAgent] = useState<boolean>();
-  const [preferManual, setPreferManual] = useState(() => {
-    try { return localStorage.getItem(modeKey) === 'manual'; } catch { return false; }
+  const [agents, setAgents] = useState<string[]>();
+  const [preferred, setPreferred] = useState(() => {
+    try { return localStorage.getItem(modeKey); } catch { return null; }
   });
-  const manual = !hasAgent || preferManual;
+  const mode = preferred && preferred !== 'auto'
+    ? (agents?.includes(preferred) ? preferred : 'manual')
+    : agents?.[0] ?? 'manual';
   useEffect(() => {
     const controller = new AbortController();
     fetch('/authoring-api/health', { signal: controller.signal })
       .then(response => response.json())
-      .then(data => setHasAgent(data.hasAgent))
+      .then(data => { if (Array.isArray(data.agents)) setAgents(data.agents); })
       .catch(() => { /* A missing or old server cannot guarantee manual mode. */ });
     return () => controller.abort();
   }, [people]);
@@ -476,7 +478,7 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
     if (!board || !people) return;
     const body = new FormData();
     body.set('source', 'camera');
-    body.set('mode', manual ? 'manual' : 'auto');
+    body.set('mode', mode);
     body.set('board', board.blob, 'board.jpg');
     body.set('people', people, 'people.jpg');
     if (clues) body.set('clues', clues, 'clues.jpg');
@@ -516,22 +518,24 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
     {people && <div className="scan-mode">
       <div className="scan-row">
         <strong>Identify objects and clues</strong>
-        <select aria-label="AI mode" value={manual ? 'manual' : 'auto'} disabled={!hasAgent}
+        <select aria-label="AI mode" value={mode} disabled={!agents?.length}
           onChange={event => {
-            setPreferManual(event.target.value === 'manual');
+            setPreferred(event.target.value);
             try { localStorage.setItem(modeKey, event.target.value); } catch { /* This scan only. */ }
           }}>
           <option value="manual">Manual AI · Copy and paste</option>
-          <option value="auto">Automatic · Local agent</option>
+          {agents?.map(agent => <option key={agent} value={agent}>
+            Automatic · {agent === 'custom' ? 'Custom command' : agent}
+          </option>)}
         </select>
       </div>
-      <small>{hasAgent === undefined ? 'Reconnect or restart the local authoring service to choose an AI mode.'
-        : manual ? 'Copy a prompt and one image into your preferred AI chat. Nothing is sent automatically.'
+      <small>{agents === undefined ? 'Reconnect or restart the local authoring service to choose an AI mode.'
+        : mode === 'manual' ? 'Copy a prompt and one image into your preferred AI chat. Nothing is sent automatically.'
         : 'The installed agent may send your selected pages to its AI provider.'}</small>
     </div>}
     {people && <div className="scan-row">
       <input aria-label="Case title" placeholder="Optional case title" value={title} onChange={event => setTitle(event.target.value)}/>
-      <button className="primary-button" type="button" disabled={busy || hasAgent === undefined} onClick={submit}>{busy ? 'Creating…' : 'Create case'}</button>
+      <button className="primary-button" type="button" disabled={busy || agents === undefined} onClick={submit}>{busy ? 'Creating…' : 'Create case'}</button>
     </div>}
   </div>;
 }

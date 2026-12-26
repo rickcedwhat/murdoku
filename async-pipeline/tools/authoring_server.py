@@ -15,7 +15,7 @@ from urllib.parse import urlparse
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from authoring_agent import harness_command, try_harness  # noqa: E402
+from authoring_agent import available_agents, try_harness  # noqa: E402
 import manual_ai  # noqa: E402
 import board_geometry  # noqa: E402
 import people_capture  # noqa: E402
@@ -115,7 +115,7 @@ def watch_agent_results() -> None:
             if RUNS.exists():
                 for folder in RUNS.iterdir():
                     status = read_json(folder / "status.json", {})
-                    if manual_mode(status):
+                    if manual_mode(status) or status.get("agentRunning"):
                         continue
                     if status.get("status") not in {"needs_agent", "fixing", "running"}:
                         continue
@@ -146,7 +146,7 @@ def watch_agent_results() -> None:
 
                                 apply_rooms_lock(folder.name)
                                 try_harness(folder.name)
-                                if (folder / "agent_result.json").exists():
+                                if not manual_mode(read_json(folder / "status.json")) and (folder / "agent_result.json").exists():
                                     apply_agent_result(folder.name)
                             except Exception as exc:
                                 from authoring_pipeline import update_status
@@ -217,7 +217,8 @@ class Handler(BaseHTTPRequestHandler):
         path = urlparse(self.path).path
         try:
             if path == "/health":
-                self._json(200, {"ok": True, "hasAgent": bool(harness_command())})
+                agents = available_agents()
+                self._json(200, {"ok": True, "hasAgent": bool(agents), "agents": agents})
                 return
             if path == "/cases":
                 self._json(200, {"cases": list_cases()})
@@ -230,7 +231,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             if path == "/pending":
                 self._json(200, {"cases": [item for item in list_cases()
-                                          if item.get("status") == "needs_agent" and not manual_mode(item)]})
+                                          if item.get("status") == "needs_agent" and not manual_mode(item) and not item.get("agentRunning")]})
                 return
             match = re.fullmatch(r"/cases/([a-zA-Z0-9_-]+)", path)
             if match:
@@ -310,6 +311,8 @@ class Handler(BaseHTTPRequestHandler):
                 elif not prep or not isinstance(prep, dict) or not prep.get("diagram"):
                     self._json(400, {"error": "Crop the diagram on the board page before running the pipeline."})
                     return
+                mode = fields.get("mode", {}).get("data", b"manual").decode("utf8")
+                agent = mode if camera and mode in available_agents() else None
                 case_id = create_case(
                     board,
                     people,
@@ -319,7 +322,7 @@ class Handler(BaseHTTPRequestHandler):
                     fields.get("people", {}).get("filename") or "people.jpg",
                     prep=prep,
                     camera=camera,
-                    manual=camera and (fields.get("mode", {}).get("data") == b"manual" or not harness_command()),
+                    manual=camera and not agent, agent=agent,
                 )
                 threading.Thread(target=process_case, args=(case_id, scan), daemon=True).start()
                 self._json(201, public_case(case_id))

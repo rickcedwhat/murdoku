@@ -1460,7 +1460,10 @@ def recover_interrupted() -> None:
     for folder in RUNS.iterdir():
         status = read_json(folder / "status.json", {})
         current = status.get("status")
-        if current in {"queued", "running"}:
+        if current == "needs_agent" and status.get("agentRunning"):
+            update_status(folder.name, agentRunning=False, manual=bool(status.get("camera")),
+                          harness="none", message="The agent stopped. Your pages are still available.")
+        elif current in {"queued", "running"}:
             update_status(
                 folder.name,
                 status="error",
@@ -1504,6 +1507,7 @@ def create_case(
     prep: dict | None = None,
     camera: bool = False,
     manual: bool = False,
+    agent: str | None = None,
 ) -> str:
     case_id = uuid.uuid4().hex[:12]
     folder = case_dir(case_id)
@@ -1537,6 +1541,7 @@ def create_case(
             "accepted": False,
             "camera": camera,
             "manual": manual,
+            "agent": agent,
             "prepReady": prep_ready or camera,
             "boardName": board_name,
             "peopleName": people_name,

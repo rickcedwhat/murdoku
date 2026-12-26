@@ -46,6 +46,7 @@ type CaseStatus = {
   boardName?: string;
   peopleName?: string;
   harness?: string;
+  agentRunning?: boolean;
   createdAt?: string;
   updatedAt?: string;
   prep?: BoardPrep | null;
@@ -91,6 +92,7 @@ function progressHeading(active: CaseStatus): string {
 }
 
 function progressMessage(active: CaseStatus): string {
+  if (active.manual && WAITING.has(active.status) && active.harness === 'none') return active.message;
   if (active.manual && WAITING.has(active.status)) return active.stage === 'rooms'
     ? 'The prompt includes uncertain room edges. Your chat can check them while reading the clues.'
     : 'The grid is measured. Bring back the reply to preview the map and check the puzzle.';
@@ -614,7 +616,7 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
               base={`${API}/cases/${active.id}`} busy={busy} onApply={applyReply} onPreview={openImage}/>}
             <div className="authoring-actions">
               {(active.status === 'queued' || active.status === 'running') && <button type="button" disabled={busy} onClick={() => { void runAction('cancel', 'Run cancelled.'); }}>Stop this run</button>}
-              {((!active.manual && WAITING.has(active.status)) || active.status === 'error' || active.status === 'cancelled') && <button type="button" className="primary-button" disabled={busy} onClick={() => { void runAction('retry', active.stage === 'thr' ? 'Wall cutoff retry started.' : active.stage === 'rooms' ? 'Room boundary retry started.' : active.status === 'needs_agent' || active.status === 'fixing' ? 'Identification retry started.' : 'Pipeline retry started.'); }}>{active.stage === 'thr' ? 'Retry wall cutoff' : active.stage === 'rooms' ? 'Retry room boundaries' : WAITING.has(active.status) ? 'Retry identification' : 'Retry pipeline'}</button>}
+              {((!active.agentRunning && !active.manual && WAITING.has(active.status)) || active.status === 'error' || active.status === 'cancelled') && <button type="button" className="primary-button" disabled={busy} onClick={() => { void runAction('retry', active.stage === 'thr' ? 'Wall cutoff retry started.' : active.stage === 'rooms' ? 'Room boundary retry started.' : active.status === 'needs_agent' || active.status === 'fixing' ? 'Identification retry started.' : 'Pipeline retry started.'); }}>{active.stage === 'thr' ? 'Retry wall cutoff' : active.stage === 'rooms' ? 'Retry room boundaries' : WAITING.has(active.status) ? 'Retry identification' : 'Retry pipeline'}</button>}
               {active.status !== 'accepted' && (active.status === 'queued' || active.status === 'running' || WAITING.has(active.status) || active.status === 'error' || active.status === 'cancelled' || active.status === 'review') && <button type="button" disabled={busy} onClick={() => { void removeCase(active.id); }}>Remove run</button>}
             </div>
             {active.status === 'error' && !active.camera && <>
