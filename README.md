@@ -28,18 +28,36 @@ python3 -m pip install numpy opencv-python
 npm run authoring
 ```
 
-**Create case** can invoke a local coding agent on your selected images. The agent may use its configured cloud service. Set `MURDOKU_AGENT_CMD` to choose the command. With no override the server looks for `cursor-agent`, `agent`, `claude` or `codex` on your PATH. Without a CLI the run waits for manual review. See [the authoring guide](authoring/AGENT.md) for the files used during review.
+Before **Create case**, choose **Manual AI** or an installed agent. Automatic identification may send your pages to the agent’s provider. The scanner lists a configured custom command first, followed by available executables from `cursor-agent`, `agent`, `claude` and `codex`. It remembers your selection in this browser. A missing selection falls back to manual review.
 
 1. Open **Digitize case** on the Mac. For [Continuity Camera](https://support.apple.com/en-us/102546), lock the iPhone near the Mac. Choose **Start camera** and allow access. Select the iPhone if needed. The scanner remembers manual choices. **Test sound** plays the completion cue through your Mac’s current audio output without opening the camera.
 2. Hold the iPhone upright and fit the map and small diagram in the preview. Continuity Camera starts in portrait. Only **Rotate view** changes the preview orientation, and it carries over to the people page and retakes. When you hear one note or see **Board captured**, move to the people page. Keep the phone in the same orientation.
 3. Include all the portraits and bottom clues. Hold steady for about a second. The scanner keeps the sharpest of four steady frames, plays two rising notes and stops the camera. **Capture now** is an optional fallback. In review, inspect the orange edges, enlarge or rotate the people photo, retake either page or add separate clues.
-4. **Create case** saves the selected pages and starts the local authoring pipeline. The configured agent handles uncertain boundaries, object identification and clue transcription. Review the result on the desk before adding it to the library.
+4. **Create case** saves the selected pages and starts the local authoring pipeline. Check uncertain boundaries, objects and clues in the preview.
 
 The scanner requests a native frame and uses the widest zoom the phone makes available to the browser. If the page feels too close, on supported Macs you can also open the [Video menu](https://support.apple.com/en-us/105117) while the camera is active, turn off Center Stage, hover over the preview and drag the zoom slider left.
 
 Yellow outlines mean both panels were found but a quality check failed. Green means the scanner is counting steady frames. After repeated yellow outlines, you can put the phone down and read the last check. **Save last frame** downloads the original camera image for troubleshooting. The scanner holds that sample in memory until a frame passes or the board camera closes.
 
 The browser sends camera frames to the local OpenCV server for temporary analysis. Previewing a scan does not create a run or start an agent. Live capture currently expects two complete rectangular grids. Test the detector with `python3 -B async-pipeline/tools/test_board_geometry.py` in the Python environment with OpenCV and NumPy.
+
+### Automatic scanning
+
+For Codex, run `codex login` and choose ChatGPT sign-in, then check `codex login status`. Restart the authoring service if you installed the CLI while it was running. Select **Automatic · codex** and try one case. This path needs no API key from Murdoku. Availability, image support and usage limits depend on your account and provider.
+
+The built-in camera flow prepares a temporary image and checks a JSON reply locally. Codex runs in an ephemeral read-only sandbox with user configuration disabled. Claude is limited to Read and Cursor uses Ask mode. A sign-in failure, exhausted quota, invalid reply or timeout opens Manual AI with the saved pages. The timeout defaults to 600 seconds and can be set with `MURDOKU_AGENT_TIMEOUT`.
+
+Only use `MURDOKU_AGENT_CMD` with a trusted local command. It retains the [file-based workflow](authoring/AGENT.md), receives the prompt on stdin, and runs with your shell permissions in `MURDOKU_JOB` with `MURDOKU_CASE` set. Keep credentials in the CLI’s own login system.
+
+Verified with codex-cli 0.180.0-alpha.5.1 on macOS using a signed-out profile and a synthetic image. Run `python3 -B async-pipeline/tools/test_manual_ai.py` for stub CLI success, failures and recovery. A fresh free-account scan and live Claude and Cursor runs remain unverified.
+
+### Manual AI
+
+Use an image-capable chat with the local scanner. This mode requires no AI key, agent installation or hosted backend. After capturing the pages, choose **Manual AI** before **Create case**. This mode is selected automatically when the scanner finds no local agent.
+
+1. Check **Preview image** for any private details. Choose **Copy prompt** and paste into your chat. Choose **Copy image** and paste into the same message. Use **Save image** to attach the picture if clipboard access is unavailable.
+2. Paste the complete reply into Murdoku and choose **Review case**. The scanner checks the response, crops portraits from the local people page when coordinates are provided, and runs the solver locally.
+3. Check the map and clues. Use **Prepare correction** to ask the same chat for a revised reply, or **Add to library** to save the case. Only share pages you are comfortable sending to the chat provider.
 
 ## Current features
 

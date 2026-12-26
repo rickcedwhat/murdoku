@@ -7,11 +7,13 @@ import {
   type BoardFrame, type BoardScan, type Edge, type Reading,
 } from './scanCapture';
 import { startScanAudio, type ScanAudio } from './scanAudio';
+import { discoverAgents } from './discoverAgents';
 import './scanner.css';
 
 type Page = 'board' | 'people' | 'clues';
 const titles = { board: 'Board', people: 'People', clues: 'Extra clues' };
 const cameraKey = 'murdoku.scanner.camera';
+const modeKey = 'murdoku.scanner.mode';
 const macDesktop = navigator.platform.startsWith('Mac') && !navigator.maxTouchPoints;
 
 function requestCamera(id?: string) {
@@ -438,6 +440,17 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
   const [people, setPeople] = useState<Blob>();
   const [clues, setClues] = useState<Blob>();
   const [title, setTitle] = useState('');
+  const [agents, setAgents] = useState<string[]>();
+  const [preferred, setPreferred] = useState(() => {
+    try { return localStorage.getItem(modeKey); } catch { return null; }
+  });
+  const mode = preferred && preferred !== 'auto'
+    ? (agents?.includes(preferred) ? preferred : 'manual')
+    : agents?.[0] ?? 'manual';
+  useEffect(() => {
+    setAgents(undefined);
+    if (people) return discoverAgents(setAgents);
+  }, [people]);
 
   function begin(kind: Page) {
     setPage({ kind, sound: startScanAudio() });
@@ -459,9 +472,10 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
   }}/>;
 
   function submit() {
-    if (!board || !people) return;
+    if (!board || !people || !agents) return;
     const body = new FormData();
     body.set('source', 'camera');
+    body.set('mode', mode);
     body.set('board', board.blob, 'board.jpg');
     body.set('people', people, 'people.jpg');
     if (clues) body.set('clues', clues, 'clues.jpg');
@@ -482,7 +496,7 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
       <button type="button" className="primary-button" onClick={() => begin('board')}>Start camera</button>
       <SoundTest/>
     </div>
-    <small>Frames are checked locally. Only the selected pages are saved when you create the case.</small>
+    <small>Frames are checked locally. After scanning, you can use your own AI chat with a prompt and one image.</small>
   </div>;
 
   return <div className="scan-review">
@@ -498,9 +512,27 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
       <SoundTest/>
       {!people && <button autoFocus type="button" className="primary-button" onClick={() => begin('people')}>Scan people page</button>}
     </div>
+    {people && <div className="scan-mode">
+      <div className="scan-row">
+        <strong>Identify objects and clues</strong>
+        <select aria-label="AI mode" value={mode} disabled={!agents?.length}
+          onChange={event => {
+            setPreferred(event.target.value);
+            try { localStorage.setItem(modeKey, event.target.value); } catch { /* This scan only. */ }
+          }}>
+          <option value="manual">Manual AI · Copy and paste</option>
+          {agents?.map(agent => <option key={agent} value={agent}>
+            Automatic · {agent === 'custom' ? 'Custom command' : agent}
+          </option>)}
+        </select>
+      </div>
+      <small>{agents === undefined ? 'Connecting to the local authoring service… Your pages will stay here while we retry.'
+        : mode === 'manual' ? 'Copy a prompt and one image into your preferred AI chat. Nothing is sent automatically.'
+        : 'The installed agent may send your selected pages to its AI provider.'}</small>
+    </div>}
     {people && <div className="scan-row">
       <input aria-label="Case title" placeholder="Optional case title" value={title} onChange={event => setTitle(event.target.value)}/>
-      <button className="primary-button" type="button" disabled={busy} onClick={submit}>{busy ? 'Creating…' : 'Create case'}</button>
+      <button className="primary-button" type="button" disabled={busy || agents === undefined} onClick={submit}>{busy ? 'Creating…' : 'Create case'}</button>
     </div>}
   </div>;
 }
