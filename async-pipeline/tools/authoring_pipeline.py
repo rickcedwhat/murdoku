@@ -1589,8 +1589,8 @@ def queue_review(case_id: str, note: str, cell: str | None) -> dict:
 def accept_case(case_id: str) -> dict:
     folder = case_dir(case_id)
     status = read_json(folder / "status.json", {})
-    if manual_mode(status) and status.get("status") != "review":
-        raise ValueError("Apply the AI reply before adding this case.")
+    if status.get("status") != "review":
+        raise ValueError("Wait for a completed preview before adding this case.")
     puzzle = read_json(folder / "puzzle.json")
     if not puzzle:
         raise RuntimeError("This case has no preview yet.")
@@ -1687,7 +1687,9 @@ def public_case(case_id: str) -> dict:
         "manual": manual_mode(status),
         "puzzle": puzzle,
         "solveStatus": step5_for(folder, puzzle).get("status") if puzzle else None,
-        "geometry": {"rows": geometry.get("rows"), "cols": geometry.get("cols"), "room_sizes": geometry.get("room_sizes")},
+        "geometry": {"rows": geometry.get("rows"), "cols": geometry.get("cols"),
+                     "room_sizes": geometry.get("room_sizes"),
+                     "rooms": [room["cells"] for room in geometry.get("rooms", [])] if status.get("camera") else []},
         "artifacts": {
             "diagram": (folder / "diagram_labeled.jpg").exists(),
             "map": (folder / "map_labeled.jpg").exists(),

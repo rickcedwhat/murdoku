@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import mimetypes
+import os
 import re
 import sys
 import threading
@@ -13,6 +14,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse
 
+# Bound decompression before OpenCV allocates a camera frame.
+os.environ.setdefault("OPENCV_IO_MAX_IMAGE_PIXELS", str(32 * 1024 * 1024))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from authoring_agent import available_agents, try_harness  # noqa: E402
@@ -73,6 +76,15 @@ def allowed_image(name: str) -> bool:
     if name in IMAGE_NAMES:
         return True
     return bool(re.fullmatch(r"thr_option_\d+_\d+\.jpg", name))
+
+
+def checked_page(data, label):
+    if not data:
+        raise ValueError(f"Missing {label}.")
+    try:
+        return board_geometry.decode_frame(data)
+    except ValueError as exc:
+        raise ValueError(f"Check the {label}. {exc}") from exc
 
 
 def parse_multipart(body: bytes, content_type: str) -> dict[str, dict]:
@@ -288,6 +300,12 @@ class Handler(BaseHTTPRequestHandler):
                 scan = board_geometry.analyze(frame)
                 self._json(200, scan.preview() if isinstance(scan, board_geometry.Scan) else scan)
                 return
+            if path == "/cases" or path.endswith("/prep"):
+                count = 3 if path == "/cases" else 1
+                limit = count * board_geometry.MAX_FRAME_BYTES + 64 * 1024
+                if not 0 < int(self.headers.get("Content-Length") or 0) <= limit:
+                    self._json(413, {"error": "Send up to 12 MB per page."})
+                    return
             if path == "/cases":
                 fields = parse_multipart(self._read(), self.headers.get("Content-Type", ""))
                 board = fields.get("board", {}).get("data") or b""
@@ -296,14 +314,15 @@ class Handler(BaseHTTPRequestHandler):
                 title = (fields.get("title", {}).get("data") or b"").decode("utf-8", "replace")
                 prep_raw = (fields.get("prep", {}).get("data") or b"").decode("utf-8", "replace").strip()
                 prep = json.loads(prep_raw) if prep_raw else None
-                if len(board) < 32 or len(people) < 32:
-                    self._json(400, {"error": "Attach the board page and the people page."})
-                    return
+                checked_page(people, "people page with portraits and clues")
+                if clues:
+                    checked_page(clues, "extra clue page")
+                board_image = checked_page(board, "board page with both the map and diagram")
                 camera = fields.get("source", {}).get("data") == b"camera"
                 scan = None
                 if camera:
                     # Revalidate the exact winning frame. Never trust browser geometry.
-                    scan = board_geometry.scan_bytes(board)
+                    scan = board_geometry.analyze(board_image)
                     if not isinstance(scan, board_geometry.Scan):
                         self._json(400, {"error": scan["issue"]})
                         return
@@ -347,7 +366,8 @@ class Handler(BaseHTTPRequestHandler):
                     prep_raw = (fields.get("prep", {}).get("data") or b"").decode("utf-8", "replace").strip()
                     prep = json.loads(prep_raw) if prep_raw else None
                     board_data = fields.get("board", {}).get("data") or b""
-                    if len(board_data) >= 32:
+                    if "board" in fields:
+                        checked_page(board_data, "replacement board page")
                         board = board_data
                 else:
                     payload = json.loads(body or b"{}")

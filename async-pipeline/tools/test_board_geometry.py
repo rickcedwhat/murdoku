@@ -1,5 +1,6 @@
 """Run from the repository root with python3 -B async-pipeline/tools/test_board_geometry.py."""
 import json
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -13,8 +14,9 @@ import board_geometry as detector
 import people_capture
 
 
-FIXTURES = pipeline.PIPE / "fixtures"
-SALOON = FIXTURES / "case29" / "START"
+REFERENCE_ROOT = Path(os.environ.get("MURDOKU_REFERENCE_ROOT", pipeline.ROOT))
+FIXTURES = REFERENCE_ROOT / "async-pipeline" / "fixtures"
+SALOON = pipeline.PIPE / "fixtures" / "case29" / "START"
 REFERENCE = pipeline.ROOT / "local-cases" / "29-the-saloon.json"
 
 
@@ -139,7 +141,7 @@ class BoardGeometryTest(unittest.TestCase):
     def test_other_available_fixture_photos(self):
         for case in (26, 27, 28):
             photo = FIXTURES / f"case{case}" / "START" / "START_page.jpg"
-            ref = next((pipeline.ROOT / "local-cases").glob(f"{case}-*.json"), None)
+            ref = next((REFERENCE_ROOT / "local-cases").glob(f"{case}-*.json"), None)
             with self.subTest(case=case):
                 if not photo.exists() or ref is None:
                     self.skipTest("Optional photo or authored reference absent")
@@ -204,6 +206,9 @@ class BoardGeometryTest(unittest.TestCase):
                     stage = "rooms" if uncertain else "identify"
                     status = pipeline.public_case(case)
                     self.assertEqual(status["stage"], stage, status.get("error"))
+                    self.assertCountEqual(status["geometry"]["rooms"], scan.result["rooms"])
+                    with self.assertRaises(ValueError):
+                        pipeline.accept_case(case)
                     self.assertEqual(status["artifacts"]["puzzle"], not uncertain)
                     self.assertEqual(status["artifacts"]["thr"], False)
                     self.assertTrue(status["artifacts"]["diagram"] and status["artifacts"]["map"])

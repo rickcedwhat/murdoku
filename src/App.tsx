@@ -900,7 +900,13 @@ export default function App() {
       </header>
 
       <main className={activeCaseId && mode === 'play' ? 'main-layout solving' : 'main-layout'}>
-        {authoringOpen ? <AuthoringDesk onBack={() => closeAuthoring()} onAccepted={(accepted) => {
+        {authoringOpen ? <AuthoringDesk onBack={closeAuthoring} onEdit={(draft) => {
+          const saved = newSavedCase(draft);
+          setCases((current) => upsertCase(current, saved));
+          closeAuthoring();
+          openCase(saved);
+          setNotice(validatePuzzle(draft)[0] ?? 'Editing a copy. The original scan is still on the desk.');
+        }} onAccepted={(accepted) => {
           setCases((current) => {
             const existing = current.find((saved) => saved.puzzle.id === accepted.id);
             return upsertCase(current, existing
