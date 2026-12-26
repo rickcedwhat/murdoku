@@ -23,11 +23,16 @@ export function answerKeyFor(puzzle: Puzzle): string | undefined {
 
 export type AcceptedCase = { puzzle: Puzzle; answerHash?: string };
 
+// Clue checks are player annotations. Keep the printed text and all puzzle rules.
+function verificationData({ caseChecks: _checks, suspects, ...puzzle }: Puzzle) {
+  return JSON.stringify({ ...puzzle, suspects: suspects.map(({ clueCheck: _check, ...person }) => person) });
+}
+
 // An authoring run can be corrected after someone starts playing it. Only
 // attach a check to the same parsed puzzle, without touching the local save.
 export function verifiedHashFor(puzzle: Puzzle, accepted: AcceptedCase[]): string | undefined {
   const source = accepted.find((item) => item.puzzle.id === puzzle.id);
-  if (source?.answerHash && JSON.stringify(source.puzzle) === JSON.stringify(puzzle)) return source.answerHash;
+  if (source?.answerHash && verificationData(source.puzzle) === verificationData(puzzle)) return source.answerHash;
 }
 
 export function markedOutlaws(puzzle: Puzzle, marks: Deduction['outlawMarks']) {
