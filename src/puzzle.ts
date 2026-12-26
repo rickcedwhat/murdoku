@@ -23,6 +23,7 @@ export const DEFAULT_OBJECT_KINDS = [
 export const puzzleSchema = z.object({
   version: z.literal(2),
   appearanceVersion: z.literal(4),
+  scanCopy: z.boolean().optional(),
   id: z.string().min(1),
   title: z.string(),
   diagramStyle: z.enum(['classic', 'volume2']).default('classic'),

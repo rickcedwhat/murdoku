@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
+import { scanDraft, type ScanGeometry } from './scanDraft';
 import { CaseScanner } from './CaseScanner';
 import { ManualAi } from './ManualAi';
 import type { AcceptedCase } from './answerCheck';
 import { BoardCropTool, type BoardPrep } from './BoardCropTool';
 import { CaseMap, DIAGRAM_ROOM_COLORS } from './CaseMap';
 import { ImageLightbox } from './ImageLightbox';
-import { cell, coordinates, parsePuzzle, playAreas, type Cell, type Puzzle } from './puzzle';
+import { cell, coordinates, parsePuzzle, playAreas, validatePuzzle, type Cell, type Puzzle } from './puzzle';
 import { spriteForKind, useAssetCatalog } from './objectAssets';
 
 const API = '/authoring-api';
@@ -23,7 +24,7 @@ type CaseStatus = {
   puzzle?: unknown;
   images?: { board: string; people: string; map: string; diagram: string; roomsCv?: string; roomsLocked?: string; wallsCanvas?: string };
   artifacts?: { diagram?: boolean; map?: boolean; puzzle?: boolean; thr?: boolean; rooms?: boolean };
-  geometry?: { rows?: number | null; cols?: number | null };
+  geometry?: ScanGeometry;
   thr?: number;
   thrOptions?: {
     options?: { thr: number; image: string; rooms?: number; room_sizes?: number[]; Hb?: number; Vb?: number }[];
@@ -264,7 +265,7 @@ function ZoomFigure({
   );
 }
 
-export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAccepted: (puzzle: Puzzle) => void }) {
+export function AuthoringDesk({ onBack, onAccepted, onEdit }: { onEdit: (draft: Puzzle) => void; onBack: () => void; onAccepted: (puzzle: Puzzle) => void }) {
   const [cases, setCases] = useState<CaseStatus[]>([]);
   const [activeId, setActiveId] = useState<string | null>(() => caseFromHash());
   const [active, setActive] = useState<CaseStatus | null>(null);
@@ -299,6 +300,18 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
     if (!active?.puzzle || (active.manual && WAITING.has(active.status))) return null;
     try { return parsePuzzle(active.puzzle); } catch { return null; }
   }, [active?.puzzle, active?.manual, active?.status]);
+
+  const problems = puzzle ? validatePuzzle(puzzle) : [];
+  const identified = active && (active.status === 'review' || active.revision > 1) && active.puzzle;
+  const canEdit = active && Boolean(identified || active.geometry?.rooms?.length) &&
+    (active.status === 'review' || active.status === 'error' || (active.manual && WAITING.has(active.status)));
+
+  function editCopy() {
+    if (!active) return;
+    const draft = scanDraft(active.title, active.geometry, identified);
+    if (draft) onEdit(draft);
+    else setNotice('Unable to read this draft. Retry the scan or request a correction.');
+  }
 
   function selectCase(id: string | null) {
     setActiveId(id);
@@ -500,7 +513,7 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
   }
 
   async function acceptCase() {
-    if (!activeId || !puzzle) return;
+    if (!activeId || !puzzle || problems.length || active?.status !== 'review') return;
     setBusy(true);
     try {
       await readJson(await fetch(`${API}/cases/${activeId}/accept`, { method: 'POST' }));
@@ -612,6 +625,12 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
                 ))}
               </ol>
             </div>
+            {active.status === 'review' && !puzzle && <p role="alert">The draft could not be read. Request a correction or retry the scan.</p>}
+            {active.status === 'review' && problems.length > 0 && <p role="alert">{problems[0]} Correct the draft before adding it to the library.</p>}
+            {canEdit && <div className="authoring-actions">
+              <button type="button" disabled={busy} onClick={editCopy}>Edit a copy in builder</button>
+              <small>{identified ? 'Copy the draft' : 'Start with the detected rooms'} and keep the scan on the desk.</small>
+            </div>}
             {active.manual && WAITING.has(active.status) && <ManualAi key={active.id + '-' + active.revision}
               base={`${API}/cases/${active.id}`} busy={busy} onApply={applyReply} onPreview={openImage}/>}
             <div className="authoring-actions">
@@ -708,7 +727,7 @@ export function AuthoringDesk({ onBack, onAccepted }: { onBack: () => void; onAc
               {selectedCells.length > 0 && <p className="hint">Selected {selectedCells.join(' · ')} · focus the comment to append</p>}
               <div className="secondary-actions">
                 <button type="button" className="primary-button" disabled={busy || active.status === 'needs_agent'} onClick={() => { void sendReview(); }}>{active.manual ? 'Prepare correction' : 'Send correction'}</button>
-                <button type="button" className="primary-button" disabled={busy || !puzzle} onClick={() => { void acceptCase(); }}>Add to library</button>
+                <button type="button" className="primary-button" disabled={busy || !puzzle || problems.length > 0 || active.status !== 'review'} onClick={() => { void acceptCase(); }}>Add to library</button>
               </div>
             </div>}
             {active.reviews && active.reviews.length > 0 && <div className="authoring-history">

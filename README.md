@@ -41,6 +41,14 @@ Yellow outlines mean both panels were found but a quality check failed. Green me
 
 The browser sends camera frames to the local OpenCV server for temporary analysis. Previewing a scan does not create a run or start an agent. Live capture currently expects two complete rectangular grids. Test the detector with `python3 -B async-pipeline/tools/test_board_geometry.py` in the Python environment with OpenCV and NumPy.
 
+### Check or finish a scan by hand
+
+Capture the map and small diagram together, then the people page. Use **+ Separate clues** for another clue photo. Each page must be a JPEG or PNG up to 12 MB. Check orange edges against the printed walls.
+
+Choose **Edit a copy in builder** to adjust the outline, rooms, furniture, people and rules. When Manual AI is waiting for its first reply, this starts from the detected rooms. After identification it copies the draft. The copy saves in the browser with its own ID and no inherited answer check. The original run stays on the desk for retries.
+
+The geometry tests compare interior walls and room cell sets against authored cases independently of AI. To include private cases 26–28 alongside the bundled case 29, run `MURDOKU_REFERENCE_ROOT=/path/to/local/checkout python3 -B async-pipeline/tools/test_board_geometry.py`. The checkout should contain the corresponding `async-pipeline/fixtures/caseNN/START/START_page.jpg` and `local-cases/NN-*.json` files.
+
 ### Automatic scanning
 
 For Codex, run `codex login` and choose ChatGPT sign-in, then check `codex login status`. Restart the authoring service if you installed the CLI while it was running. Select **Automatic · codex** and try one case. This path needs no API key from Murdoku. Availability, image support and usage limits depend on your account and provider.

@@ -360,10 +360,18 @@ def analyze(page: np.ndarray) -> Scan | dict:
                  "issue": None}, schematic, illustrated)
 
 
+MAX_FRAME_BYTES = 12 * 1024 * 1024
+
+
 def decode_frame(data: bytes) -> np.ndarray:
-    if not data or len(data) > 12 * 1024 * 1024:
+    if not data or len(data) > MAX_FRAME_BYTES:
         raise ValueError("Expected a camera frame up to 12 MB.")
-    image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    if not data.startswith((b"\xff\xd8\xff", b"\x89PNG\r\n\x1a\n")):
+        raise ValueError("Expected a JPEG or PNG image.")
+    try:
+        image = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR)
+    except cv2.error as exc:
+        raise ValueError("Unreadable camera frame.") from exc
     if image is None:
         raise ValueError("Unreadable camera frame.")
     return image

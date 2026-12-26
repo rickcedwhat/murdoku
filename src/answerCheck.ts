@@ -17,6 +17,7 @@ const ANSWER_KEYS: Record<string, string> = {
 };
 
 export function answerKeyFor(puzzle: Puzzle): string | undefined {
+  if (puzzle.scanCopy) return undefined;
   return ANSWER_KEYS[puzzle.title.trim()];
 }
 
