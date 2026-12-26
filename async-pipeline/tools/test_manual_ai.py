@@ -1,4 +1,6 @@
 """Manual AI uses local photos and ordinary text, with no agent or network."""
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 import json
 from pathlib import Path
 import tempfile
@@ -147,6 +149,43 @@ pathlib.Path(args[args.index('--output-last-message')+1]).write_text({json.dumps
         self.assertFalse(status["agentRunning"])
         self.assertTrue(status["manual"])
         self.assertIn(self.case, manual_ai.prompt(self.case))
+
+    def test_accept_and_correction_cannot_both_claim_the_preview(self):
+        manual_ai.apply_reply(self.case, json.dumps(self.reply))
+        pipeline.update_status(self.case, manual=False)
+        writing, started, release = Event(), Event(), Event()
+
+        def pause_write(puzzle, folder):
+            writing.set()
+            self.assertTrue(release.wait(5))
+            return puzzle
+
+        def correct():
+            started.set()
+            return pipeline.queue_review(self.case, "Move chair", None)
+
+        with patch.object(pipeline, "attach_assets", pause_write), ThreadPoolExecutor(2) as pool:
+            accept = pool.submit(pipeline.accept_case, self.case)
+            try:
+                self.assertTrue(writing.wait(5))
+                correction = pool.submit(correct)
+                self.assertTrue(started.wait(5))
+            finally:
+                release.set()
+            self.assertEqual(accept.result()["status"], "accepted")
+            with self.assertRaises(ValueError):
+                correction.result()
+        self.assertFalse((self.folder / "review.json").exists())
+        self.assertEqual(pipeline.public_case(self.case)["status"], "accepted")
+
+    def test_correction_blocks_acceptance_of_the_previous_preview(self):
+        manual_ai.apply_reply(self.case, json.dumps(self.reply))
+        pipeline.update_status(self.case, manual=False)
+        pipeline.queue_review(self.case, "Move chair", None)
+        with self.assertRaises(ValueError):
+            pipeline.accept_case(self.case)
+        self.assertFalse((pipeline.LIBRARY / f"{self.case}.json").exists())
+        self.assertEqual(pipeline.public_case(self.case)["status"], "needs_agent")
 
     def test_single_reply_through_correction_and_library(self):
         request = manual_ai.prompt(self.case)

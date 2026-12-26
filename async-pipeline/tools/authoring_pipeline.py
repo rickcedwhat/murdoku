@@ -11,6 +11,7 @@ import sys
 import traceback
 import uuid
 from datetime import datetime, timezone
+from threading import Lock
 from pathlib import Path
 
 import cv2
@@ -1562,41 +1563,47 @@ def manual_mode(status: dict) -> bool:
     return bool(status.get("camera") and (status.get("manual") or status.get("harness") == "none"))
 
 
+# The threaded API must allow only one transition out of a completed preview.
+_preview_lock = Lock()
+
+
 def queue_review(case_id: str, note: str, cell: str | None) -> dict:
-    folder = case_dir(case_id)
-    status = read_json(folder / "status.json", {})
-    if manual_mode(status) and status.get("status") != "review":
-        raise ValueError("Wait for the preview before requesting a correction.")
-    review = {"note": note.strip(), "cell": cell, "at": now(), "revision": int(status.get("revision") or 1)}
-    reviews = list(status.get("reviews") or [])
-    reviews.append(review)
-    write_json(folder / "review.json", review)
-    result_path = folder / "agent_result.json"
-    if result_path.exists():
-        shutil.copy2(result_path, folder / f"agent_result_r{review['revision']}.json")
-        result_path.unlink()
-    write_agent_packet(case_id, review)
-    return update_status(
-        case_id,
-        status="needs_agent",
-        message="Correction sent. Waiting for the local agent to fix the case.",
-        stage="identify",
-        reviews=reviews,
-        revision=int(status.get("revision") or 1) + 1,
-    )
+    with _preview_lock:
+        folder = case_dir(case_id)
+        status = read_json(folder / "status.json", {})
+        if status.get("status") != "review":
+            raise ValueError("Wait for the preview before requesting a correction.")
+        review = {"note": note.strip(), "cell": cell, "at": now(), "revision": int(status.get("revision") or 1)}
+        reviews = list(status.get("reviews") or [])
+        reviews.append(review)
+        write_json(folder / "review.json", review)
+        result_path = folder / "agent_result.json"
+        if result_path.exists():
+            shutil.copy2(result_path, folder / f"agent_result_r{review['revision']}.json")
+            result_path.unlink()
+        write_agent_packet(case_id, review)
+        return update_status(
+            case_id,
+            status="needs_agent",
+            message="Correction sent. Waiting for the local agent to fix the case.",
+            stage="identify",
+            reviews=reviews,
+            revision=int(status.get("revision") or 1) + 1,
+        )
 
 
 def accept_case(case_id: str) -> dict:
-    folder = case_dir(case_id)
-    status = read_json(folder / "status.json", {})
-    if status.get("status") != "review":
-        raise ValueError("Wait for a completed preview before adding this case.")
-    puzzle = read_json(folder / "puzzle.json")
-    if not puzzle:
-        raise RuntimeError("This case has no preview yet.")
-    LIBRARY.mkdir(parents=True, exist_ok=True)
-    write_json(LIBRARY / f"{case_id}.json", attach_assets(puzzle, folder))
-    return update_status(case_id, status="accepted", accepted=True, message="Case added to the library.", stage="accepted")
+    with _preview_lock:
+        folder = case_dir(case_id)
+        status = read_json(folder / "status.json", {})
+        if status.get("status") != "review":
+            raise ValueError("Wait for a completed preview before adding this case.")
+        puzzle = read_json(folder / "puzzle.json")
+        if not puzzle:
+            raise RuntimeError("This case has no preview yet.")
+        LIBRARY.mkdir(parents=True, exist_ok=True)
+        write_json(LIBRARY / f"{case_id}.json", attach_assets(puzzle, folder))
+        return update_status(case_id, status="accepted", accepted=True, message="Case added to the library.", stage="accepted")
 
 
 def list_cases() -> list[dict]:

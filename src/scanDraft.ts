@@ -8,12 +8,12 @@ export function scanDraft(title: string, geometry?: ScanGeometry, identified?: u
     if (identified) {
       const puzzle = parsePuzzle(identified);
       const missing = DEFAULT_OBJECT_KINDS.filter(kind => !puzzle.objectKinds.some(item => item.id === kind.id));
-      return { ...puzzle, id: crypto.randomUUID(), objectKinds: [...puzzle.objectKinds, ...missing] };
+      return { ...puzzle, scanCopy: true, id: crypto.randomUUID(), objectKinds: [...puzzle.objectKinds, ...missing] };
     }
     if (!geometry?.rows || !geometry.cols || !geometry.rooms?.length) return null;
     const { rows, cols, rooms } = geometry;
     return parsePuzzle({
-      ...newPuzzle(), title: title || 'Scanned case', rows, cols, diagramStyle: 'volume2',
+      ...newPuzzle(), scanCopy: true, title: title || 'Scanned case', rows, cols, diagramStyle: 'volume2',
       playable: rooms.flat(), suspects: [],
       rooms: rooms.map((cells, i) => ({ id: crypto.randomUUID(), name: 'Room ' + (i + 1), cells })),
     });
