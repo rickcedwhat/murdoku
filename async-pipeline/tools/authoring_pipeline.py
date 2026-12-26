@@ -1460,10 +1460,15 @@ def recover_interrupted() -> None:
     for folder in RUNS.iterdir():
         status = read_json(folder / "status.json", {})
         current = status.get("status")
-        if current == "needs_agent" and status.get("agentRunning"):
-            update_status(folder.name, agentRunning=False, manual=bool(status.get("camera")),
-                          harness="none", message="The agent stopped. Your pages are still available.")
-        elif current in {"queued", "running"}:
+        # A crash can leave the flag set even after a preview was saved.
+        if status.get("agentRunning"):
+            if current in {"needs_agent", "fixing"}:
+                update_status(folder.name, agentRunning=False, status="needs_agent",
+                              manual=bool(status.get("camera")), harness="none",
+                              message="The agent stopped. Your pages are still available.")
+                continue
+            write_json(folder / "status.json", {**status, "agentRunning": False})
+        if current in {"queued", "running"}:
             update_status(
                 folder.name,
                 status="error",

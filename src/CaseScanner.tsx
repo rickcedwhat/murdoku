@@ -7,6 +7,7 @@ import {
   type BoardFrame, type BoardScan, type Edge, type Reading,
 } from './scanCapture';
 import { startScanAudio, type ScanAudio } from './scanAudio';
+import { discoverAgents } from './discoverAgents';
 import './scanner.css';
 
 type Page = 'board' | 'people' | 'clues';
@@ -447,12 +448,8 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
     ? (agents?.includes(preferred) ? preferred : 'manual')
     : agents?.[0] ?? 'manual';
   useEffect(() => {
-    const controller = new AbortController();
-    fetch('/authoring-api/health', { signal: controller.signal })
-      .then(response => response.json())
-      .then(data => { if (Array.isArray(data.agents)) setAgents(data.agents); })
-      .catch(() => { /* A missing or old server cannot guarantee manual mode. */ });
-    return () => controller.abort();
+    setAgents(undefined);
+    if (people) return discoverAgents(setAgents);
   }, [people]);
 
   function begin(kind: Page) {
@@ -475,7 +472,7 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
   }}/>;
 
   function submit() {
-    if (!board || !people) return;
+    if (!board || !people || !agents) return;
     const body = new FormData();
     body.set('source', 'camera');
     body.set('mode', mode);
@@ -529,7 +526,7 @@ export function CaseScanner({ onStart, busy }: { onStart: (data: FormData) => Pr
           </option>)}
         </select>
       </div>
-      <small>{agents === undefined ? 'Reconnect or restart the local authoring service to choose an AI mode.'
+      <small>{agents === undefined ? 'Connecting to the local authoring service… Your pages will stay here while we retry.'
         : mode === 'manual' ? 'Copy a prompt and one image into your preferred AI chat. Nothing is sent automatically.'
         : 'The installed agent may send your selected pages to its AI provider.'}</small>
     </div>}

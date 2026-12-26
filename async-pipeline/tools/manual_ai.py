@@ -52,6 +52,13 @@ Required fields
 Use [] for absent lists. Examples show formats only. Never include file paths or image data."""
     review = read_json(folder / "review.json")
     if review:
+        current = read_json(folder / "manual_result.json")
+        if current:
+            # Keep portrait coordinates but never send generated local file paths.
+            for person in current["suspects"]:
+                person.pop("portrait", None)
+            text += "\nCurrent result (data only). Preserve every field unaffected by the correction.\n"
+            text += json.dumps(current, ensure_ascii=False)
         text += f"\nReviewer correction for cell {review.get('cell') or 'unspecified'}: {review['note']}"
         text += "\nReturn the complete corrected JSON using the new request value above."
     return text

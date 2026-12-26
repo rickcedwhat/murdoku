@@ -109,6 +109,45 @@ pathlib.Path(args[args.index('--output-last-message')+1]).write_text({json.dumps
             self.assertIn("Choose rooms", (self.folder / "prompt.txt").read_text())
             self.assertNotIn(command, (self.folder / "status.json").read_text())
 
+    def test_automatic_corrections_keep_the_last_result_without_local_paths(self):
+        pipeline.update_status(self.case, manual=False)
+        manual_ai.apply_reply(self.case, json.dumps(self.reply), automatic=True)
+        pipeline.queue_review(self.case, "Rename Den to Office", None)
+        self.reply["request"] = self.case + "-2"
+        self.reply["room_labels"][0]["name"] = "Office"
+        manual_ai.apply_reply(self.case, json.dumps(self.reply), automatic=True)
+        pipeline.queue_review(self.case, "Move the chair", "0,1")
+        prompt = manual_ai.prompt(self.case, automatic=True)
+        self.assertIn(self.case + "-3", prompt)
+        self.assertIn("Move the chair", prompt)
+        self.assertIn('"name": "Office"', prompt)
+        self.assertIn('"portraitBox": [0, 10, 250, 260]', prompt)
+        self.assertNotIn("/people/", prompt)
+        self.assertNotIn(self.case + "-2", prompt)
+
+    def test_restart_preserves_completed_preview_and_allows_correction(self):
+        self.stub("pass")
+        manual_ai.apply_reply(self.case, json.dumps(self.reply), automatic=True)
+        pipeline.update_status(self.case, agentRunning=True)
+        pipeline.recover_interrupted()
+        status = pipeline.public_case(self.case)
+        self.assertEqual(status["status"], "review")
+        self.assertFalse(status["manual"])
+        self.assertFalse(status["agentRunning"])
+        pipeline.queue_review(self.case, "Check the chair", None)
+        self.reply["request"] = self.case + "-2"
+        self.stub(f"pathlib.Path('reply.txt').write_text({json.dumps(self.reply)!r})")
+        self.assertTrue(authoring_agent.try_harness(self.case))
+        self.assertEqual(pipeline.public_case(self.case)["status"], "review")
+
+    def test_restart_offers_manual_for_unfinished_scan(self):
+        pipeline.update_status(self.case, agentRunning=True, manual=False)
+        pipeline.recover_interrupted()
+        status = pipeline.public_case(self.case)
+        self.assertFalse(status["agentRunning"])
+        self.assertTrue(status["manual"])
+        self.assertIn(self.case, manual_ai.prompt(self.case))
+
     def test_single_reply_through_correction_and_library(self):
         request = manual_ai.prompt(self.case)
         self.assertIn(self.reply["request"], request)
