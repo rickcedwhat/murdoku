@@ -1,3 +1,4 @@
+import { caseCheck, confirmedCounts, matchesSource, personCheck } from './clueChecks';
 import { z } from 'zod';
 
 const cellSchema = z.string().regex(/^\d+,\d+$/);
@@ -62,12 +63,14 @@ export const puzzleSchema = z.object({
     id: z.string().min(1),
     name: z.string(),
     clue: z.string(),
+    clueCheck: personCheck.optional().catch(undefined),
     portrait: z.string().optional(),
     role: z.string().optional(),
     tasks: z.array(taskSchema).default([]),
     isVictim: z.boolean(),
   })),
   caseClues: z.array(z.string()),
+  caseChecks: z.array(caseCheck.nullable().catch(null)).optional(),
   rules: z.object({
     emptyRows: z.number().int().min(0).optional(),
     emptyCols: z.number().int().min(0).optional(),
@@ -448,9 +451,18 @@ export function validatePuzzle(puzzle: Puzzle): string[] {
   }
   const slots = puzzle.objects.flatMap((object) => object.side ? [objectSlot(object.cell as Cell, object.side)] : objectCells(puzzle, object).map((key) => `${objectSlot(key)}:${puzzle.objectKinds.find((kind) => kind.id === object.kindId)?.canShareCell ? 'shared' : 'solid'}`));
   if (new Set(slots).size !== slots.length) problems.push('Only one object of each layer can occupy a cell or wall edge.');
-  if (puzzle.rules.emptyRows !== undefined && puzzle.rules.emptyRows > puzzle.rows) problems.push('Empty row count exceeds the grid.');
-  if (puzzle.rules.emptyCols !== undefined && puzzle.rules.emptyCols > puzzle.cols) problems.push('Empty column count exceeds the grid.');
-  if (puzzle.rules.emptyRooms !== undefined && puzzle.rules.emptyRooms > areas.length) problems.push('Empty room count exceeds the room count.');
+  for (const person of puzzle.suspects) {
+    const check = person.clueCheck;
+    if (check?.confirmed && matchesSource(person.clue, check) && check.kind !== 'alone'
+        && check.value > (check.kind === 'row' ? puzzle.rows : puzzle.cols)) {
+      problems.push(`${person.name} has a confirmed ${check.kind} outside the grid.`);
+    }
+  }
+  const { counts, conflicts } = confirmedCounts(puzzle);
+  problems.push(...conflicts);
+  if (counts.emptyRows !== undefined && counts.emptyRows > puzzle.rows) problems.push('Empty row count exceeds the grid.');
+  if (counts.emptyCols !== undefined && counts.emptyCols > puzzle.cols) problems.push('Empty column count exceeds the grid.');
+  if (counts.emptyRooms !== undefined && counts.emptyRooms > areas.length) problems.push('Empty room count exceeds the room count.');
   if (puzzle.rules.outlawCount !== undefined && puzzle.rules.outlawCount > puzzle.suspects.filter((suspect) => !suspect.isVictim).length) problems.push('Outlaw count exceeds the number of non-victims.');
   return [...new Set(problems)];
 }
@@ -491,6 +503,16 @@ export function validatePlacements(puzzle: Puzzle, placements: Placement[]): str
     if (kind && !kind.canOccupy) problems.push(`${suspect.name} is on blocked furniture (${kind.name}).`);
     const [row, col] = coordinates(placement.cell);
     const room = areas.find((item) => item.cells.includes(placement.cell));
+    const check = suspect.clueCheck;
+    if (check?.confirmed && matchesSource(suspect.clue, check)) {
+      if (check.kind === 'alone') {
+        if (room && placements.some(other => other.suspectId !== suspect.id && room.cells.includes(other.cell))) {
+          problems.push(`${suspect.name} must be alone in ${room.name}.`);
+        }
+      } else if ((check.kind === 'row' ? row : col) + 1 !== check.value) {
+        problems.push(`${suspect.name} must be in ${check.kind} ${check.value}.`);
+      }
+    }
     if (suspect.role === 'noble' && room && room.areaKind !== 'noble') problems.push(`${suspect.name} is a noble and must be in a noble area.`);
     if (suspect.role === 'villager' && room?.areaKind === 'noble') problems.push(`${suspect.name} is a villager and cannot be in a noble area.`);
     if (rows.has(row)) problems.push(`More than one person is in row ${row + 1}.`);
@@ -515,13 +537,14 @@ export function validatePlacements(puzzle: Puzzle, placements: Placement[]): str
     if (marker.kind === 'ra' && placements.length === puzzle.suspects.length && !others.length) problems.push(`${name} is on a Ra glyph and cannot be alone in ${room.name}.`);
   }
   if (placements.length === puzzle.suspects.length) {
+    const { counts } = confirmedCounts(puzzle);
     const emptyRows = puzzle.rows - rows.size;
     const emptyCols = puzzle.cols - cols.size;
     const occupiedRooms = new Set(areas.filter((room) => room.cells.some((key) => cells.has(key))).map((room) => room.id));
     const emptyRooms = areas.length - occupiedRooms.size;
-    if (puzzle.rules.emptyRows !== undefined && emptyRows !== puzzle.rules.emptyRows) problems.push(`This case calls for ${puzzle.rules.emptyRows} empty rows; there are ${emptyRows}.`);
-    if (puzzle.rules.emptyCols !== undefined && emptyCols !== puzzle.rules.emptyCols) problems.push(`This case calls for ${puzzle.rules.emptyCols} empty columns; there are ${emptyCols}.`);
-    if (puzzle.rules.emptyRooms !== undefined && emptyRooms !== puzzle.rules.emptyRooms) problems.push(`This case calls for ${puzzle.rules.emptyRooms} empty rooms; there are ${emptyRooms}.`);
+    if (counts.emptyRows !== undefined && emptyRows !== counts.emptyRows) problems.push(`This case calls for ${counts.emptyRows} empty rows; there are ${emptyRows}.`);
+    if (counts.emptyCols !== undefined && emptyCols !== counts.emptyCols) problems.push(`This case calls for ${counts.emptyCols} empty columns; there are ${emptyCols}.`);
+    if (counts.emptyRooms !== undefined && emptyRooms !== counts.emptyRooms) problems.push(`This case calls for ${counts.emptyRooms} empty rooms; there are ${emptyRooms}.`);
   }
   return [...new Set(problems)];
 }

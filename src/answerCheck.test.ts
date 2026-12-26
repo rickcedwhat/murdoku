@@ -21,6 +21,33 @@ describe('answer check', () => {
     expect(await checkAnswer(puzzle, placements.slice(0, 2), answerHash, { abe: 'outlaw' })).toBe(false);
   });
 
+  it('preserves scan verification across draft, confirmed and cleared clue checks', () => {
+    const original = newPuzzle();
+    original.suspects[0].clue = 'She was alone.';
+    original.caseClues = ['No empty rows.'];
+    const puzzle = parsePuzzle(original);
+    const library = [{ puzzle, answerHash: 'verified' }];
+    const edited = parsePuzzle(puzzle);
+    for (const confirmed of [false, true]) {
+      edited.suspects[0].clueCheck = { source: original.suspects[0].clue, kind: 'alone', confirmed };
+      edited.caseChecks = [{ source: original.caseClues[0], kind: 'emptyRows', value: 0, confirmed }];
+      expect(verifiedHashFor(parsePuzzle(edited), library)).toBe('verified');
+    }
+    delete edited.suspects[0].clueCheck;
+    edited.caseChecks = [null];
+    expect(verifiedHashFor(edited, library)).toBe('verified');
+    expect(verifiedHashFor(puzzle, [{ puzzle: edited, answerHash: 'verified' }])).toBe('verified');
+  });
+
+  it('still rejects changes to printed clues, map cells and rules on an annotated scan', () => {
+    const puzzle = parsePuzzle(newPuzzle());
+    const library = [{ puzzle, answerHash: 'verified' }];
+    const edited = { ...puzzle, caseChecks: [null] };
+    expect(verifiedHashFor({ ...edited, suspects: edited.suspects.map(s => ({ ...s, clue: 'Changed' })) }, library)).toBeUndefined();
+    expect(verifiedHashFor({ ...edited, playable: edited.playable.slice(1) }, library)).toBeUndefined();
+    expect(verifiedHashFor({ ...edited, rules: { ...edited.rules, emptyRows: 1 } }, library)).toBeUndefined();
+  });
+
   it('looks up the built-in answer keys by exact title with optional surrounding whitespace', () => {
     const puzzle = newPuzzle();
     const titles = [

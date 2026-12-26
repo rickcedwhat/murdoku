@@ -1,3 +1,5 @@
+import { ClueCheckEditor } from './ClueCheckEditor';
+import { editCaseClues } from './clueChecks';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import {
   assignCellToRoom,
@@ -1275,13 +1277,15 @@ export default function App() {
                 {puzzle.suspects.map((suspect, index) => <div className="person-editor" key={suspect.id}>
                   <div className="person-header"><span className="person-number">{index + 1}</span>{suspect.portrait && <img className="person-editor-portrait" src={suspect.portrait} alt={`${suspect.name} portrait`} />}<input aria-label={`Person ${index + 1} name`} value={suspect.name} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, name: event.target.value } : item) })} /><button type="button" className="icon-button" aria-label={`Remove ${suspect.name}`} onClick={() => removeSuspect(suspect.id)}>×</button></div>
                   <label className="portrait-upload">{suspect.portrait ? 'Change portrait' : 'Add portrait'}<input type="file" accept="image/*" aria-label={`${suspect.name} portrait image`} onChange={(event) => { void uploadPortrait(suspect.id, event.target.files?.[0]); event.target.value = ''; }} /></label>
-                  <textarea aria-label={`${suspect.name} clue`} placeholder="Their clue, exactly as printed" value={suspect.clue} rows={2} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, clue: event.target.value } : item) })} />
+                  <textarea aria-label={`${suspect.name} clue`} placeholder="Their clue, exactly as printed" value={suspect.clue} rows={2} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, clue: event.target.value, clueCheck: undefined } : item) })} />
+                  <ClueCheckEditor person={suspect} puzzle={puzzle} onChange={updatePuzzle} />
                   <label className="checkbox-label"><input type="checkbox" checked={suspect.isVictim} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, isVictim: event.target.checked } : item) })} /> Victim</label>
                   <label>Role<select aria-label={`${suspect.name} role`} value={suspect.role ?? ''} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, role: event.target.value || undefined } : item) })}><option value="">None</option>{PERSON_ROLES.map((role) => <option key={role} value={role}>{role[0].toUpperCase() + role.slice(1)}</option>)}</select></label>
                   <div className="task-editor" role="group" aria-label={`${suspect.name} known tasks`}>{TASK_KINDS.map((task) => <label key={task} className="checkbox-label"><input type="checkbox" checked={suspect.tasks.includes(task)} onChange={(event) => updatePuzzle({ ...puzzle, suspects: puzzle.suspects.map((item) => item.id === suspect.id ? { ...item, tasks: event.target.checked ? [...item.tasks, task] : item.tasks.filter((value) => value !== task) } : item) })} /> {task}</label>)}</div>
                 </div>)}
                 <button type="button" className="text-button" onClick={addSuspect}>+ Add person</button>
-                <label>Case-wide clues<textarea rows={3} placeholder="One clue per line" value={puzzle.caseClues.join('\n')} onChange={(event) => updatePuzzle({ ...puzzle, caseClues: event.target.value.split('\n') })} /></label>
+                <label>Case-wide clues<textarea rows={3} placeholder="One clue per line" value={puzzle.caseClues.join('\n')} onChange={(event) => updatePuzzle(editCaseClues(puzzle, event.target.value))} /></label>
+                {puzzle.caseClues.map((_, i) => <ClueCheckEditor key={i} line={i} puzzle={puzzle} onChange={updatePuzzle} />)}
               </section>}
 
               {editorTab === 'rules' && <section className="card">
@@ -1311,7 +1315,7 @@ export default function App() {
                 return <div className="person-clue" key={suspect.id}><div className="person-clue-heading"><button type="button" className="portrait-highlight" aria-pressed={highlight?.type === 'person' && highlight.id === suspect.id} aria-label={`Highlight ${suspect.name} on the grid`} title={`Highlight ${suspect.name} on the grid`} onClick={() => highlightPerson(suspect.id)}>{suspect.portrait ? <img className="person-portrait" src={suspect.portrait} alt={`${suspect.name} portrait`} /> : <span className="suspect-avatar">{suspectLetter(suspect.id)}</span>}</button><div className="person-clue-copy"><strong>{suspectLetter(suspect.id)} · {suspect.name}{formatPersonRole(suspect.role) ? ` · ${formatPersonRole(suspect.role)}` : ''}{suspect.isVictim ? ' · Victim' : ''}</strong><p>{suspect.clue.trim() || 'No clue entered.'}</p>{placed && <small>Placed at row {coordinates(placed.cell)[0] + 1}, column {coordinates(placed.cell)[1] + 1}</small>}{puzzle.rules.outlawCount !== undefined && outlawToggle(suspect.id, suspect.name, !!suspect.isVictim)}</div><label className="checkbox-label considered-check"><input type="checkbox" checked={consideredSuspectIds.includes(suspect.id)} onChange={() => toggleConsidered(suspect.id)} aria-label={`${suspect.name} fully considered`} /></label></div></div>;
               })}</div>{!puzzle.caseClues.some(Boolean) && puzzle.suspects.length === 0 && <p className="empty-note">No clues entered yet.</p>}</section>}
               {playTab === 'checks' && playProblems.length > 0 && <section className="card issue-card" role="status"><h2>Check these placements</h2><ul>{playProblems.map((problem) => <li key={problem}>{problem}</li>)}</ul></section>}
-              {playTab === 'checks' && playProblems.length === 0 && <section className="card good-card"><strong>No placement conflicts</strong><p>Clue text is for manual deduction in this first version.</p></section>}
+              {playTab === 'checks' && playProblems.length === 0 && <section className="card good-card"><strong>No placement conflicts</strong><p>Only confirmed clue checks and case rules are applied. Empty counts are checked once everyone is placed.</p></section>}
               <button type="button" className="text-button back-button" onClick={() => setMode('edit')}>← Edit this case</button>
             </>}
           </aside>

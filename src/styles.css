@@ -466,3 +466,11 @@
   background-color:rgba(44,56,55,.29)!important;
 }
 .numbered-grid .axis-numbers { position:relative; z-index:2; }
+
+.clue-check { margin: 6px 0; font-size: 12px; color: #36584c; overflow-wrap: anywhere; }
+.clue-check summary { cursor: pointer; padding: 6px 0; font-weight: 650; }
+.clue-check[open] { padding: 4px 9px 10px; background: #f1f6f2; border-radius: 8px; }
+.clue-check p { margin: 4px 0 8px; }
+.clue-fields { display: flex; gap: 6px; }
+.clue-fields select { min-width: 0; }
+.card .clue-fields select + select { width: 72px; flex: none; }
