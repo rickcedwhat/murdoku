@@ -8,7 +8,8 @@ authoring/library/
 .vite/
 *.tsbuildinfo
 .tmp*/
-# Captures, generated portraits and local puzzle data
+# Private book imports, including portraits, scans and reference answers
 /public/people/
-/local-cases/*.json
-/async-pipeline/fixtures/*/START/*.jpg
+/public/*.json
+/local-cases/
+/async-pipeline/fixtures/

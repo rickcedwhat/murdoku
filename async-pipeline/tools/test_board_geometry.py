@@ -16,8 +16,13 @@ import people_capture
 
 REFERENCE_ROOT = Path(os.environ.get("MURDOKU_REFERENCE_ROOT", pipeline.ROOT))
 FIXTURES = REFERENCE_ROOT / "async-pipeline" / "fixtures"
-SALOON = pipeline.PIPE / "fixtures" / "case29" / "START"
-REFERENCE = pipeline.ROOT / "local-cases" / "29-the-saloon.json"
+SALOON = FIXTURES / "case29" / "START"
+REFERENCE = REFERENCE_ROOT / "local-cases" / "29-the-saloon.json"
+
+requires_photos = unittest.skipUnless(
+    (SALOON / "START_people.jpg").is_file() and (SALOON / "START_page.jpg").is_file()
+    and REFERENCE.is_file(), "Optional private case 29 photos and reference absent",
+)
 
 
 def expected_edges(puzzle):
@@ -33,12 +38,14 @@ def expected_edges(puzzle):
 
 
 class PeopleCaptureTest(unittest.TestCase):
+    @requires_photos
     def test_waits_through_board_blank_and_defocus(self):
         people = cv2.imread(str(SALOON / "START_people.jpg"))
         for image in (cv2.imread(str(SALOON / "START_page.jpg")), np.zeros_like(people),
                       cv2.GaussianBlur(people, (31, 31), 8)):
             self.assertTrue(people_capture.analyze(image)["issue"])
 
+    @requires_photos
     def test_people_at_quarter_turns(self):
         people = cv2.imread(str(SALOON / "START_people.jpg"))
         for k in range(4):
@@ -50,6 +57,7 @@ class PeopleCaptureTest(unittest.TestCase):
                 self.assertGreater(result["quality"], 0)
                 self.assertTrue(json.dumps(result))
 
+    @requires_photos
     def test_wide_camera_with_handheld_tilt(self):
         photo = cv2.imread(str(SALOON / "START_people.jpg"))
         page = cv2.rotate(photo, cv2.ROTATE_90_COUNTERCLOCKWISE)
@@ -90,6 +98,7 @@ class BoardGeometryTest(unittest.TestCase):
         self.assertTrue(json.dumps(scan.preview()))
         return result
 
+    @requires_photos
     def test_all_rotations(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         for k in range(4):
@@ -98,6 +107,7 @@ class BoardGeometryTest(unittest.TestCase):
                 self.assertEqual(result["uncertain"], [])
                 self.assertEqual(result["rotation"], k)
 
+    @requires_photos
     def test_preview_can_orient_before_the_diagram_is_readable(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         small = cv2.resize(page, (420, 560))
@@ -106,6 +116,7 @@ class BoardGeometryTest(unittest.TestCase):
         self.assertEqual(guidance["rotation"], 1)
         self.assertEqual(len(guidance["outlines"]), 2)
 
+    @requires_photos
     def test_readable_low_contrast_and_soft_frames_preserve_the_grid(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         faded = cv2.addWeighted(page, .5, page, 0, 70)
@@ -116,12 +127,14 @@ class BoardGeometryTest(unittest.TestCase):
                 self.assertEqual(result["bars"], [])
                 self.assertEqual(result["rotation"], 1)
 
+    @requires_photos
     def test_indistinct_rulings_still_block_capture_with_specific_guidance(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         result = detector.analyze(cv2.GaussianBlur(page, (0, 0), 1.25))
         self.assertEqual(len(result["outlines"]), 2)
         self.assertIn("diagram", result["issue"])
 
+    @requires_photos
     def test_unclear_boundaries_prompt_for_diagram_visibility(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         with patch.object(detector, "reconcile", return_value={"uncertain": [{}] * 30}):
@@ -130,6 +143,7 @@ class BoardGeometryTest(unittest.TestCase):
         self.assertIn("diagram", result["issue"])
         self.assertNotIn("hold still", result["issue"].lower())
 
+    @requires_photos
     def test_upright_page_in_wide_camera(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         if page.shape[0] < page.shape[1]:
@@ -157,6 +171,7 @@ class BoardGeometryTest(unittest.TestCase):
                     self.assertEqual(len(result["bars"]), 6)
                     self.assertTrue(set(result["bars"]) <= set(result["walls"]))
 
+    @requires_photos
     def test_unusable_frames_return_guidance(self):
         page = cv2.imread(str(SALOON / "START_page.jpg"))
         for image in (np.zeros_like(page), cv2.imread(str(SALOON / "START_people.jpg")),
@@ -188,6 +203,7 @@ class BoardGeometryTest(unittest.TestCase):
         self.assertEqual(puzzle["suspects"][0]["portrait"], portrait)
         self.assertNotIn("portrait", puzzle["suspects"][1])
 
+    @requires_photos
     def test_create_and_retry_without_crops(self):
         board = (SALOON / "START_page.jpg").read_bytes()
         people = (SALOON / "START_people.jpg").read_bytes()

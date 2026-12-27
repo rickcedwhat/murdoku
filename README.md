@@ -6,7 +6,15 @@ Build and play deduction puzzles in the browser. Start with a blank board, impor
 
 The [MIT License](LICENSE) applies to the original software code in this repository.
 
-Puzzle content, including case definitions, clues, maps and character portraits, is excluded from this license. Third-party assets are also excluded. This includes the cases in `local-cases/` and the portraits in `public/people/`. Those materials remain subject to their respective owners' terms.
+Third-party puzzle content and artwork remain subject to their owners' terms.
+
+## Bring your own book
+
+An empty library starts with **Lantern Night**, an original four-person tutorial. The shared artwork lives in `public/objects/`, `public/areas/` and `public/terrain/`. These are the only public folders copied into a production build. Keep scans, puzzle JSON, translations, solutions and portraits out of those folders.
+
+Keep imports in `local-cases/`, portraits in `public/people/` and private scanner references in `async-pipeline/fixtures/`. Git ignores these paths and the authoring run and library folders. The local dev server can still serve private files. Keep it on a trusted machine. Use the app's JSON import to play your own cases.
+
+**Updating an older checkout** — Back up these folders outside the checkout before pulling. Git can delete previously tracked copies during the update. Restore your personal files to the same paths afterward. Existing browser saves stay in place, but portraits linked by path require the local image files. Earlier Git revisions still contain book materials.
 
 ## Run locally
 
@@ -47,7 +55,7 @@ Capture the map and small diagram together, then the people page. Use **+ Separa
 
 Choose **Edit a copy in builder** to adjust the outline, rooms, furniture, people and rules. When Manual AI is waiting for its first reply, this starts from the detected rooms. After identification it copies the draft. The copy saves in the browser with its own ID and no inherited answer check. The original run stays on the desk for retries.
 
-The geometry tests compare interior walls and room cell sets against authored cases independently of AI. To include private cases 26–28 alongside the bundled case 29, run `MURDOKU_REFERENCE_ROOT=/path/to/local/checkout python3 -B async-pipeline/tools/test_board_geometry.py`. The checkout should contain the corresponding `async-pipeline/fixtures/caseNN/START/START_page.jpg` and `local-cases/NN-*.json` files.
+The geometry tests compare interior walls and room cell sets against authored cases independently of AI. To include optional private cases 26–29, run `MURDOKU_REFERENCE_ROOT=/path/to/local/checkout python3 -B async-pipeline/tools/test_board_geometry.py`. For case 29 include `START_people.jpg` alongside the board photo. The reference directory should contain the corresponding `async-pipeline/fixtures/caseNN/START/START_page.jpg` and `local-cases/NN-*.json` files.
 
 ### Automatic scanning
 

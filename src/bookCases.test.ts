@@ -1,14 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import collegeDormitory from '../local-cases/46-college-dormitory.json';
-import { parsePuzzle, validatePuzzle } from './puzzle';
+import { answerKeyFor, checkAnswer } from './answerCheck';
+import { createDemo } from './demo';
+import { parsePuzzle, validatePuzzle, type Placement } from './puzzle';
 
-describe('College Dormitory book case', () => {
-  it('loads as a playable case with separate carpets and wall windows', () => {
-    const puzzle = parsePuzzle(collegeDormitory);
+describe('original starter case', () => {
+  it('plays and verifies after a save without any local book files', async () => {
+    const puzzle = parsePuzzle(JSON.parse(JSON.stringify(createDemo())));
     expect(validatePuzzle(puzzle)).toEqual([]);
-    expect(puzzle.rooms).toHaveLength(6);
-    expect(puzzle.suspects).toHaveLength(9);
-    expect(puzzle.objects.filter((object) => object.kindId === 'carpet').length).toBeGreaterThan(1);
-    expect(puzzle.objects.filter((object) => object.kindId === 'window')).toHaveLength(3);
+    const placements: Placement[] = [
+      { suspectId: 'ada', cell: '0,1' }, { suspectId: 'bo', cell: '1,3' },
+      { suspectId: 'cleo', cell: '2,0' }, { suspectId: 'val', cell: '3,2' },
+    ];
+    expect(await checkAnswer(puzzle, placements)).toBe(true);
+    expect(await checkAnswer(puzzle, placements.map((p, i) => ({ ...p, cell: placements[3 - i].cell })))).toBe(false);
+    puzzle.suspects[0].clue = 'A different clue';
+    expect(answerKeyFor(puzzle)).toBeUndefined();
   });
 });

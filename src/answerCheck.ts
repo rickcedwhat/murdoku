@@ -1,3 +1,4 @@
+import { createDemo, DEMO_ID } from './demo';
 import type { CellNote, Deduction } from './branches';
 import { ghostFrigateOptions, objectCells, type Cell, type Placement, type Puzzle } from './puzzle';
 
@@ -18,6 +19,9 @@ const ANSWER_KEYS: Record<string, string> = {
 
 export function answerKeyFor(puzzle: Puzzle): string | undefined {
   if (puzzle.scanCopy) return undefined;
+  if (puzzle.id === DEMO_ID && verificationData(puzzle) === verificationData(createDemo())) {
+    return 'dfe6e8961687035d0a654c95c6e065a6b55af9c536c63a40ffe217f2f354c361';
+  }
   return ANSWER_KEYS[puzzle.title.trim()];
 }
 
