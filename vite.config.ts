@@ -1,8 +1,12 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { sharedAssets } from './scripts/copy-shared-assets.mjs';
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), sharedAssets()],
+  // Only ship the asset folders copied by scripts/copy-shared-assets.mjs.
+  // The development server still serves locally imported portraits.
+  build: { copyPublicDir: false },
   server: {
     port: 5180,
     strictPort: true,

@@ -1060,19 +1060,19 @@ def run_case(
                 cv2.imwrite(str(assets / "step4_portraits.jpg"), sheet)
             if (step4 / "portraits" / "overlay.jpg").exists():
                 shutil.copy2(step4 / "portraits" / "overlay.jpg", assets / "step4_poi_overlay.jpg")
-            clues_src = cfg.get("agent_clues")
-            if clues_src and Path(clues_src).exists():
-                shutil.copy2(clues_src, step4 / "clues_handoff.json")
-                notes.append("Agent clues re-applied from prior lock.")
-            steps_ok[4] = True
             portrait_info = {
                 "matched": poi.get("matched"),
                 "missing": poi.get("missing"),
             }
+            clues_src = cfg.get("agent_clues")
+            if not clues_src or not Path(clues_src).is_file():
+                raise FileNotFoundError(f"Missing clue handoff for case {case_id}: {clues_src}")
+            shutil.copy2(clues_src, step4 / "clues_handoff.json")
+            notes.append("Agent clues re-applied from prior lock.")
+            steps_ok[4] = True
         except Exception as e:
             steps_ok[4] = False
             errors.append(f"step4: {e}")
-            portrait_info = {}
             traceback.print_exc()
 
     # --- Step 5 (28 only) ---
@@ -1269,7 +1269,7 @@ def run_case(
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--cases", default="28,29", help="Comma-separated case numbers. Cases 26 and 27 need local fixture packs.")
+    ap.add_argument("--cases", default="28,29", help="Comma-separated case numbers. All cases need local fixture packs.")
     ap.add_argument(
         "--work",
         type=Path,

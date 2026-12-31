@@ -11,7 +11,7 @@ async-pipeline/
   cv/                         # deterministic CV modules
   solve/                      # Step 5 BT solver (west + solvelib)
   tools/verify_case28.py      # fresh re-run + compare vs golden
-  fixtures/case28/
+  fixtures/case28/            # optional, ignored by Git
     START/                    # book photos
     golden/                   # locked handoffs + warp + people_full
 ```
@@ -26,9 +26,11 @@ async-pipeline/
 | 4 People | name-anchored portrait crops (4.4) | clue extract (4.3) |
 | 5 Solve | `solve/step5_solve.py` BT | clue semantics / uniqueness |
 
+Step 4 of a clean replay needs both portrait inputs and the saved clue handoff. For case 29 restore `fixtures/case29/START/clues_handoff.json` alongside the photos. Use `--max-step 3` to check just the board.
+
 ## Case 28 golden
 
-Locked under `fixtures/case28/golden/`:
+Supply private files locally under `fixtures/case28/golden/`:
 
 - `step1_handoff.json` + `step1_warp.jpg`
 - `step2_handoff.json` (walls thr 5.1, 6 doors, 9 rooms)

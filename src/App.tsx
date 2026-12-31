@@ -40,7 +40,7 @@ import { CASE_LIBRARY_KEY, LEGACY_CASE_KEY, fillLineWithXs, importTargetsActiveC
 import { AuthoringDesk, loadAcceptedCases } from './AuthoringDesk';
 import { suspectLetter as letterForSuspect, suspectsForInitial } from './suspectLetters';
 import { answerKeyFor, answerSignature, checkAnswer, markedOutlaws, openCellsRemaining, verifiedHashFor, type AcceptedCase } from './answerCheck';
-import collegeDormitoryJson from '../local-cases/46-college-dormitory.json';
+import { createDemo, DEMO_ID } from './demo';
 
 type Mode = 'edit' | 'play';
 type Tool = 'outline' | 'room' | 'object' | 'erase' | 'marker' | 'cat' | 'none';
@@ -73,12 +73,11 @@ const CONFETTI = Array.from({ length: 56 }, (_, index) => ({
 function loadCases(): SavedCase[] {
   try {
     const existing = parseCaseLibrary(localStorage.getItem(CASE_LIBRARY_KEY), localStorage.getItem(LEGACY_CASE_KEY));
-    const collegeDormitory = parsePuzzle(collegeDormitoryJson);
+    if (existing.length) return existing;
     let hidden: unknown = [];
     try { hidden = JSON.parse(localStorage.getItem(HIDDEN_BUNDLED_CASES_KEY) ?? '[]'); } catch { /* Ignore a damaged hidden-case list. */ }
-    if (Array.isArray(hidden) && hidden.includes(collegeDormitory.id)) return existing;
-    if (existing.some((saved) => saved.puzzle.id === collegeDormitory.id || saved.puzzle.title === collegeDormitory.title)) return existing;
-    const cases = [newSavedCase(collegeDormitory, 'play'), ...existing];
+    if (Array.isArray(hidden) && hidden.includes(DEMO_ID)) return existing;
+    const cases = [newSavedCase(createDemo(), 'play')];
     try { localStorage.setItem(CASE_LIBRARY_KEY, serializeCaseLibrary(cases)); } catch { /* Keep the case available in memory. */ }
     return cases;
   } catch {
@@ -879,7 +878,7 @@ export default function App() {
   }
 
   function deleteCase(saved: SavedCase) {
-    if (saved.puzzle.id === collegeDormitoryJson.id) {
+    if (saved.puzzle.id === DEMO_ID) {
       try {
         const hidden = JSON.parse(localStorage.getItem(HIDDEN_BUNDLED_CASES_KEY) ?? '[]');
         localStorage.setItem(HIDDEN_BUNDLED_CASES_KEY, JSON.stringify([...new Set([...(Array.isArray(hidden) ? hidden : []), saved.puzzle.id])]));
