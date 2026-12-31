@@ -12,6 +12,8 @@ describe('original starter case', () => {
       { suspectId: 'cleo', cell: '2,0' }, { suspectId: 'val', cell: '3,2' },
     ];
     expect(await checkAnswer(puzzle, placements)).toBe(true);
+    puzzle.id = crypto.randomUUID(); // Import as a separate library entry.
+    expect(await checkAnswer(puzzle, placements)).toBe(true);
     expect(await checkAnswer(puzzle, placements.map((p, i) => ({ ...p, cell: placements[3 - i].cell })))).toBe(false);
     puzzle.suspects[0].clue = 'A different clue';
     expect(answerKeyFor(puzzle)).toBeUndefined();

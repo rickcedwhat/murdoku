@@ -14,7 +14,9 @@ An empty library starts with **Lantern Night**, an original four-person tutorial
 
 Keep imports in `local-cases/`, portraits in `public/people/` and private scanner references in `async-pipeline/fixtures/`. Git ignores these paths and the authoring run and library folders. The local dev server can still serve private files. Keep it on a trusted machine. Use the app's JSON import to play your own cases.
 
-**Updating an older checkout** — Back up these folders outside the checkout before pulling. Git can delete previously tracked copies during the update. Restore your personal files to the same paths afterward. Existing browser saves stay in place, but portraits linked by path require the local image files. Earlier Git revisions still contain book materials.
+**Updating an older checkout** — Back up these folders outside the checkout before pulling. Git can delete previously tracked copies during the update. Restore your personal files to the same paths afterward. Existing browser saves stay in place, but portraits linked by path require the local image files.
+
+For local development, restore portraits under `public/people/` with their original subfolders. Production builds still exclude them. On a private deployment, configure the web server to serve `/people/` from the restored portrait directory separately, with access restricted to the owner. Keep these files out of the shared build and any public deployment. Earlier Git revisions still contain book materials.
 
 ## Run locally
 

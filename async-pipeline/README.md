@@ -26,6 +26,8 @@ async-pipeline/
 | 4 People | name-anchored portrait crops (4.4) | clue extract (4.3) |
 | 5 Solve | `solve/step5_solve.py` BT | clue semantics / uniqueness |
 
+Step 4 of a clean replay needs both portrait inputs and the saved clue handoff. For case 29 restore `fixtures/case29/START/clues_handoff.json` alongside the photos. Use `--max-step 3` to check just the board.
+
 ## Case 28 golden
 
 Supply private files locally under `fixtures/case28/golden/`:

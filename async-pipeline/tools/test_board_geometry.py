@@ -17,11 +17,11 @@ import people_capture
 REFERENCE_ROOT = Path(os.environ.get("MURDOKU_REFERENCE_ROOT", pipeline.ROOT))
 FIXTURES = REFERENCE_ROOT / "async-pipeline" / "fixtures"
 SALOON = FIXTURES / "case29" / "START"
-REFERENCE = REFERENCE_ROOT / "local-cases" / "29-the-saloon.json"
+REFERENCE = next(iter(sorted((REFERENCE_ROOT / "local-cases").glob("29-*.json"))), None)
 
 requires_photos = unittest.skipUnless(
     (SALOON / "START_people.jpg").is_file() and (SALOON / "START_page.jpg").is_file()
-    and REFERENCE.is_file(), "Optional private case 29 photos and reference absent",
+    and REFERENCE is not None and REFERENCE.is_file(), "Optional private case 29 photos and reference absent",
 )
 
 

@@ -2,11 +2,13 @@ import { newPuzzle, parsePuzzle } from './puzzle';
 
 export const DEMO_ID = 'demo-lantern-night';
 
+export const DEMO_TITLE = 'Lantern Night';
+
 export function createDemo() {
   return parsePuzzle({
     ...newPuzzle(),
     id: DEMO_ID,
-    title: 'Lantern Night',
+    title: DEMO_TITLE,
     diagramStyle: 'volume2',
     rows: 4,
     cols: 4,
